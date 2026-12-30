@@ -1,0 +1,77 @@
+# XcodeGen alternative: if NoScroll.xcodeproj has problems, install XcodeGen
+# (brew install xcodegen), run `xcodegen generate`, then open the project.
+name: NoScroll
+options:
+  bundleIdPrefix: com.leon
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  NoScroll:
+    type: application
+    platform: iOS
+    sources:
+      - NoScroll
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leon.noscroll
+        CODE_SIGN_ENTITLEMENTS: NoScroll/NoScroll.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchStoryboardName: ""
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - target: DeviceActivityMonitor
+        embed: true
+      - target: ShieldConfiguration
+        embed: true
+      - target: ShieldAction
+        embed: true
+  DeviceActivityMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - DeviceActivityMonitor
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leon.noscroll.DeviceActivityMonitor
+        CODE_SIGN_ENTITLEMENTS: DeviceActivityMonitor/DeviceActivityMonitor.entitlements
+        INFOPLIST_FILE: DeviceActivityMonitor/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+  ShieldConfiguration:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ShieldConfiguration
+      - path: Shared/SharedStore.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leon.noscroll.ShieldConfiguration
+        CODE_SIGN_ENTITLEMENTS: ShieldConfiguration/ShieldConfiguration.entitlements
+        INFOPLIST_FILE: ShieldConfiguration/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+  ShieldAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ShieldAction
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leon.noscroll.ShieldAction
+        CODE_SIGN_ENTITLEMENTS: ShieldAction/ShieldAction.entitlements
+        INFOPLIST_FILE: ShieldAction/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES

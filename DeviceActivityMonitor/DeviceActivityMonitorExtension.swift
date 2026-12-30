@@ -1,0 +1,64 @@
+import DeviceActivity
+import Foundation
+
+/// Receives DeviceActivity callbacks: daily allowance reached, block window
+/// start/end, emergency pass expiry and the midnight reset.
+class DeviceActivityMonitorExtension: DeviceActivityMonitor {
+
+    override func intervalDidStart(for activity: DeviceActivityName) {
+        super.intervalDidStart(for: activity)
+        switch activity {
+        case .dailyAllowance:
+            // New day: date-scoped flags expire on their own; clear stale ones.
+            SharedStore.performDailyResetIfNeeded()
+            if SharedStore.blockingEnabled {
+                SharedStore.recordProtectionDay()
+            }
+            ShieldController.refresh()
+        case .blockWindow:
+            if SharedStore.blockingEnabled {
+                ShieldController.applyShield()
+                SharedStore.recordBlock()
+            }
+        default:
+            break
+        }
+    }
+
+    override func intervalDidEnd(for activity: DeviceActivityName) {
+        super.intervalDidEnd(for: activity)
+        switch activity {
+        case .blockWindow:
+            ShieldController.refresh()
+        case .emergencyPass:
+            SharedStore.emergencyUntil = nil
+            ShieldController.refresh()
+        case .dailyAllowance:
+            ShieldController.refresh()
+        default:
+            break
+        }
+    }
+
+    override func eventDidReachThreshold(
+        _ event: DeviceActivityEvent.Name,
+        activity: DeviceActivityName
+    ) {
+        super.eventDidReachThreshold(event, activity: activity)
+        switch event {
+        case .allowanceReached:
+            guard SharedStore.blockingEnabled else { return }
+            SharedStore.allowanceExhaustedToday = true
+            if !SharedStore.emergencyActive {
+                ShieldController.applyShield()
+                SharedStore.recordBlock()
+            }
+        case .emergencyUsed:
+            // 5 minutes of emergency use are up.
+            SharedStore.emergencyUntil = nil
+            ShieldController.refresh()
+        default:
+            break
+        }
+    }
+}

@@ -1,0 +1,780 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000019 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* AppState.swift */; };
+		00000000000000000000001A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000002 /* ContentView.swift */; };
+		00000000000000000000001B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* HomeView.swift */; };
+		00000000000000000000001C /* NoScrollApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* NoScrollApp.swift */; };
+		00000000000000000000001D /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* OnboardingView.swift */; };
+		00000000000000000000001E /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* PaywallView.swift */; };
+		00000000000000000000001F /* RulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* RulesView.swift */; };
+		000000000000000000000020 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000008 /* SettingsView.swift */; };
+		000000000000000000000021 /* UnlockTaskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* UnlockTaskView.swift */; };
+		000000000000000000000022 /* StoreManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000A /* StoreManager.swift */; };
+		000000000000000000000023 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000B /* Theme.swift */; };
+		000000000000000000000024 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000C /* SharedStore.swift */; };
+		000000000000000000000025 /* ShieldController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D /* ShieldController.swift */; };
+		000000000000000000000026 /* ActivityScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000E /* ActivityScheduler.swift */; };
+		000000000000000000000027 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000F /* Assets.xcassets */; };
+		00000000000000000000002E /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 000000000000000000000028 /* FamilyControls.framework */; };
+		00000000000000000000002F /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 000000000000000000000029 /* ManagedSettings.framework */; };
+		000000000000000000000030 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002A /* DeviceActivity.framework */; };
+		000000000000000000000031 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002B /* StoreKit.framework */; };
+		000000000000000000000033 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002D /* SwiftUI.framework */; };
+		00000000000000000000003F /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000034 /* DeviceActivityMonitorExtension.swift */; };
+		000000000000000000000040 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000C /* SharedStore.swift */; };
+		000000000000000000000041 /* ShieldController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D /* ShieldController.swift */; };
+		000000000000000000000042 /* ActivityScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000E /* ActivityScheduler.swift */; };
+		000000000000000000000046 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 000000000000000000000043 /* FamilyControls.framework */; };
+		000000000000000000000047 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 000000000000000000000044 /* ManagedSettings.framework */; };
+		000000000000000000000048 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* DeviceActivity.framework */; };
+		000000000000000000000054 /* ShieldConfigurationExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000049 /* ShieldConfigurationExtension.swift */; };
+		000000000000000000000055 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000C /* SharedStore.swift */; };
+		000000000000000000000059 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 000000000000000000000056 /* FamilyControls.framework */; };
+		00000000000000000000005A /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 000000000000000000000057 /* ManagedSettings.framework */; };
+		00000000000000000000005B /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 000000000000000000000058 /* ManagedSettingsUI.framework */; };
+		000000000000000000000067 /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000005C /* ShieldActionExtension.swift */; };
+		000000000000000000000068 /* SharedStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000C /* SharedStore.swift */; };
+		000000000000000000000069 /* ShieldController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D /* ShieldController.swift */; };
+		00000000000000000000006A /* ActivityScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000E /* ActivityScheduler.swift */; };
+		00000000000000000000006E /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000006B /* FamilyControls.framework */; };
+		00000000000000000000006F /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000006C /* ManagedSettings.framework */; };
+		000000000000000000000070 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000006D /* DeviceActivity.framework */; };
+		000000000000000000000085 /* DeviceActivityMonitor.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000037 /* DeviceActivityMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		000000000000000000000088 /* ShieldConfiguration.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004C /* ShieldConfiguration.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		00000000000000000000008B /* ShieldAction.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 00000000000000000000005F /* ShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000087 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000091 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000038;
+			remoteInfo = DeviceActivityMonitor;
+		};
+		00000000000000000000008A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000091 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 00000000000000000000004D;
+			remoteInfo = ShieldConfiguration;
+		};
+		00000000000000000000008D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000091 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000060;
+			remoteInfo = ShieldAction;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		000000000000000000000084 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				000000000000000000000085 /* DeviceActivityMonitor.appex in Embed App Extensions */,
+				000000000000000000000088 /* ShieldConfiguration.appex in Embed App Extensions */,
+				00000000000000000000008B /* ShieldAction.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000035 /* DeviceActivityMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeviceActivityMonitor.entitlements; sourceTree = "<group>"; };
+		000000000000000000000034 /* DeviceActivityMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivityMonitorExtension.swift; sourceTree = "<group>"; };
+		000000000000000000000036 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		000000000000000000000001 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		00000000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		000000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		000000000000000000000003 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		000000000000000000000010 /* NoScroll.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NoScroll.entitlements; sourceTree = "<group>"; };
+		000000000000000000000004 /* NoScrollApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoScrollApp.swift; sourceTree = "<group>"; };
+		000000000000000000000005 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		000000000000000000000006 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
+		000000000000000000000007 /* RulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RulesView.swift; sourceTree = "<group>"; };
+		000000000000000000000008 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		000000000000000000000009 /* UnlockTaskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlockTaskView.swift; sourceTree = "<group>"; };
+		00000000000000000000000A /* StoreManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreManager.swift; sourceTree = "<group>"; };
+		00000000000000000000000B /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		00000000000000000000000E /* ActivityScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityScheduler.swift; sourceTree = "<group>"; };
+		00000000000000000000000C /* SharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedStore.swift; sourceTree = "<group>"; };
+		00000000000000000000000D /* ShieldController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldController.swift; sourceTree = "<group>"; };
+		00000000000000000000005E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		00000000000000000000005D /* ShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShieldAction.entitlements; sourceTree = "<group>"; };
+		00000000000000000000005C /* ShieldActionExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
+		00000000000000000000004B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		00000000000000000000004A /* ShieldConfiguration.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShieldConfiguration.entitlements; sourceTree = "<group>"; };
+		000000000000000000000049 /* ShieldConfigurationExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationExtension.swift; sourceTree = "<group>"; };
+		000000000000000000000011 /* NoScroll.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NoScroll.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000028 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
+		000000000000000000000029 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
+		00000000000000000000002A /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
+		00000000000000000000002B /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
+		00000000000000000000002D /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		000000000000000000000037 /* DeviceActivityMonitor.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = DeviceActivityMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000043 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
+		000000000000000000000044 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
+		000000000000000000000045 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
+		00000000000000000000004C /* ShieldConfiguration.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = ShieldConfiguration.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000056 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
+		000000000000000000000057 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
+		000000000000000000000058 /* ManagedSettingsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettingsUI.framework; path = System/Library/Frameworks/ManagedSettingsUI.framework; sourceTree = SDKROOT; };
+		00000000000000000000005F /* ShieldAction.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = ShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000006B /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
+		00000000000000000000006C /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
+		00000000000000000000006D /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000014 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000002E /* FamilyControls.framework in Frameworks */,
+				00000000000000000000002F /* ManagedSettings.framework in Frameworks */,
+				000000000000000000000030 /* DeviceActivity.framework in Frameworks */,
+				000000000000000000000031 /* StoreKit.framework in Frameworks */,
+				000000000000000000000033 /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000003A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000046 /* FamilyControls.framework in Frameworks */,
+				000000000000000000000047 /* ManagedSettings.framework in Frameworks */,
+				000000000000000000000048 /* DeviceActivity.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000004F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000059 /* FamilyControls.framework in Frameworks */,
+				00000000000000000000005A /* ManagedSettings.framework in Frameworks */,
+				00000000000000000000005B /* ManagedSettingsUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000062 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000006E /* FamilyControls.framework in Frameworks */,
+				00000000000000000000006F /* ManagedSettings.framework in Frameworks */,
+				000000000000000000000070 /* DeviceActivity.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000092 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000099 /* DeviceActivityMonitor */,
+				000000000000000000000097 /* NoScroll */,
+				000000000000000000000098 /* Shared */,
+				00000000000000000000009B /* ShieldAction */,
+				00000000000000000000009A /* ShieldConfiguration */,
+				000000000000000000000093 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000099 /* DeviceActivityMonitor */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000035 /* DeviceActivityMonitor.entitlements */,
+				000000000000000000000034 /* DeviceActivityMonitorExtension.swift */,
+				000000000000000000000036 /* Info.plist */,
+			);
+			path = DeviceActivityMonitor;
+			sourceTree = "<group>";
+		};
+		000000000000000000000097 /* NoScroll */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000001 /* AppState.swift */,
+				00000000000000000000000F /* Assets.xcassets */,
+				000000000000000000000002 /* ContentView.swift */,
+				000000000000000000000003 /* HomeView.swift */,
+				000000000000000000000010 /* NoScroll.entitlements */,
+				000000000000000000000004 /* NoScrollApp.swift */,
+				000000000000000000000005 /* OnboardingView.swift */,
+				000000000000000000000006 /* PaywallView.swift */,
+				000000000000000000000007 /* RulesView.swift */,
+				000000000000000000000008 /* SettingsView.swift */,
+				000000000000000000000009 /* UnlockTaskView.swift */,
+				00000000000000000000000A /* StoreManager.swift */,
+				00000000000000000000000B /* Theme.swift */,
+			);
+			path = NoScroll;
+			sourceTree = "<group>";
+		};
+		000000000000000000000098 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000E /* ActivityScheduler.swift */,
+				00000000000000000000000C /* SharedStore.swift */,
+				00000000000000000000000D /* ShieldController.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		00000000000000000000009B /* ShieldAction */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000005E /* Info.plist */,
+				00000000000000000000005D /* ShieldAction.entitlements */,
+				00000000000000000000005C /* ShieldActionExtension.swift */,
+			);
+			path = ShieldAction;
+			sourceTree = "<group>";
+		};
+		00000000000000000000009A /* ShieldConfiguration */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000004B /* Info.plist */,
+				00000000000000000000004A /* ShieldConfiguration.entitlements */,
+				000000000000000000000049 /* ShieldConfigurationExtension.swift */,
+			);
+			path = ShieldConfiguration;
+			sourceTree = "<group>";
+		};
+		000000000000000000000093 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000011 /* NoScroll.app */,
+				000000000000000000000037 /* DeviceActivityMonitor.appex */,
+				00000000000000000000004C /* ShieldConfiguration.appex */,
+				00000000000000000000005F /* ShieldAction.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000012 /* NoScroll */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000016 /* Build configuration list for PBXNativeTarget "NoScroll" */;
+			buildPhases = (
+				000000000000000000000013 /* Sources */,
+				000000000000000000000014 /* Frameworks */,
+				000000000000000000000015 /* Resources */,
+				000000000000000000000084 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000086 /* PBXTargetDependency */,
+				000000000000000000000089 /* PBXTargetDependency */,
+				00000000000000000000008C /* PBXTargetDependency */,
+			);
+			name = NoScroll;
+			productName = NoScroll;
+			productReference = 000000000000000000000011 /* NoScroll.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000038 /* DeviceActivityMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000003C /* Build configuration list for PBXNativeTarget "DeviceActivityMonitor" */;
+			buildPhases = (
+				000000000000000000000039 /* Sources */,
+				00000000000000000000003A /* Frameworks */,
+				00000000000000000000003B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DeviceActivityMonitor;
+			productName = DeviceActivityMonitor;
+			productReference = 000000000000000000000037 /* DeviceActivityMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		00000000000000000000004D /* ShieldConfiguration */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000051 /* Build configuration list for PBXNativeTarget "ShieldConfiguration" */;
+			buildPhases = (
+				00000000000000000000004E /* Sources */,
+				00000000000000000000004F /* Frameworks */,
+				000000000000000000000050 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShieldConfiguration;
+			productName = ShieldConfiguration;
+			productReference = 00000000000000000000004C /* ShieldConfiguration.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		000000000000000000000060 /* ShieldAction */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000064 /* Build configuration list for PBXNativeTarget "ShieldAction" */;
+			buildPhases = (
+				000000000000000000000061 /* Sources */,
+				000000000000000000000062 /* Frameworks */,
+				000000000000000000000063 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShieldAction;
+			productName = ShieldAction;
+			productReference = 00000000000000000000005F /* ShieldAction.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000091 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					000000000000000000000012 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					000000000000000000000038 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					00000000000000000000004D = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					000000000000000000000060 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 000000000000000000000094 /* Build configuration list for PBXProject "NoScroll" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 000000000000000000000092;
+			productRefGroup = 000000000000000000000093 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000012 /* NoScroll */,
+				000000000000000000000038 /* DeviceActivityMonitor */,
+				00000000000000000000004D /* ShieldConfiguration */,
+				000000000000000000000060 /* ShieldAction */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000000015 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000027 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000003B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000050 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000063 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000019 /* AppState.swift in Sources */,
+				00000000000000000000001A /* ContentView.swift in Sources */,
+				00000000000000000000001B /* HomeView.swift in Sources */,
+				00000000000000000000001C /* NoScrollApp.swift in Sources */,
+				00000000000000000000001D /* OnboardingView.swift in Sources */,
+				00000000000000000000001E /* PaywallView.swift in Sources */,
+				00000000000000000000001F /* RulesView.swift in Sources */,
+				000000000000000000000020 /* SettingsView.swift in Sources */,
+				000000000000000000000021 /* UnlockTaskView.swift in Sources */,
+				000000000000000000000022 /* StoreManager.swift in Sources */,
+				000000000000000000000023 /* Theme.swift in Sources */,
+				000000000000000000000024 /* SharedStore.swift in Sources */,
+				000000000000000000000025 /* ShieldController.swift in Sources */,
+				000000000000000000000026 /* ActivityScheduler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000039 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000003F /* DeviceActivityMonitorExtension.swift in Sources */,
+				000000000000000000000040 /* SharedStore.swift in Sources */,
+				000000000000000000000041 /* ShieldController.swift in Sources */,
+				000000000000000000000042 /* ActivityScheduler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000004E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000054 /* ShieldConfigurationExtension.swift in Sources */,
+				000000000000000000000055 /* SharedStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000061 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000067 /* ShieldActionExtension.swift in Sources */,
+				000000000000000000000068 /* SharedStore.swift in Sources */,
+				000000000000000000000069 /* ShieldController.swift in Sources */,
+				00000000000000000000006A /* ActivityScheduler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000086 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000038 /* DeviceActivityMonitor */;
+			targetProxy = 000000000000000000000087 /* PBXContainerItemProxy */;
+		};
+		000000000000000000000089 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 00000000000000000000004D /* ShieldConfiguration */;
+			targetProxy = 00000000000000000000008A /* PBXContainerItemProxy */;
+		};
+		00000000000000000000008C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000060 /* ShieldAction */;
+			targetProxy = 00000000000000000000008D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000095 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		000000000000000000000096 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		000000000000000000000017 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NoScroll/NoScroll.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leon.noscroll;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		000000000000000000000018 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NoScroll/NoScroll.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leon.noscroll;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+			};
+			name = Release;
+		};
+		00000000000000000000003D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DeviceActivityMonitor/DeviceActivityMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leon.noscroll.DeviceActivityMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DeviceActivityMonitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		00000000000000000000003E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DeviceActivityMonitor/DeviceActivityMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leon.noscroll.DeviceActivityMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DeviceActivityMonitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		000000000000000000000052 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShieldConfiguration/ShieldConfiguration.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leon.noscroll.ShieldConfiguration;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShieldConfiguration/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		000000000000000000000053 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShieldConfiguration/ShieldConfiguration.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leon.noscroll.ShieldConfiguration;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShieldConfiguration/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		000000000000000000000065 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShieldAction/ShieldAction.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leon.noscroll.ShieldAction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShieldAction/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		000000000000000000000066 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShieldAction/ShieldAction.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.leon.noscroll.ShieldAction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShieldAction/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000094 /* Build configuration list for PBXProject "NoScroll" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000095 /* Debug */,
+				000000000000000000000096 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000016 /* Build configuration list for PBXNativeTarget "NoScroll" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000017 /* Debug */,
+				000000000000000000000018 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000003C /* Build configuration list for PBXNativeTarget "DeviceActivityMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000003D /* Debug */,
+				00000000000000000000003E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000051 /* Build configuration list for PBXNativeTarget "ShieldConfiguration" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000052 /* Debug */,
+				000000000000000000000053 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000064 /* Build configuration list for PBXNativeTarget "ShieldAction" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000065 /* Debug */,
+				000000000000000000000066 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000091 /* Project object */;
+}
