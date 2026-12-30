@@ -1,5 +1,6 @@
 import FamilyControls
 import SwiftUI
+import UIKit
 
 /// Onboarding: hook → 3 questions → personalized projection →
 /// how blocking works (incl. the DM clarification + privacy) →
@@ -15,6 +16,7 @@ struct OnboardingView: View {
     @State private var draftSelection = FamilyActivitySelection()
     @State private var allowance = 30
     @State private var showPaywall = false
+    @State private var armError: String?
 
     @State private var dailyMinutes = SharedStore.quizDailyMinutes
     @State private var target = SharedStore.quizTarget
@@ -24,58 +26,76 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            TabView(selection: $page) {
-                onboardingPage(
-                    icon: "iphone.gen3.radiowaves.left.and.right",
-                    title: "Your feed is stealing\nyour day.",
-                    subtitle: "Short videos and games are designed to keep "
-                        + "you scrolling. NoScroll puts you back in charge."
-                ).tag(0)
-
-                quizPage(
-                    title: "How much time do you\nlose each day?",
-                    subtitle: "Be honest — nobody sees this but you. "
-                        + "It never leaves your iPhone.",
-                    options: [(60, "About 1 hour"), (120, "About 2 hours"),
-                              (180, "About 3 hours"), (300, "5+ hours")],
-                    selected: dailyMinutes
-                ) { value in
-                    dailyMinutes = value
-                    SharedStore.quizDailyMinutes = value
-                }.tag(1)
-
-                quizPage(
-                    title: "What do you most\nwant to cut back?",
-                    subtitle: "We'll aim your first rule at it.",
-                    options: [("Short videos", "Short videos"),
-                              ("Games", "Games"),
-                              ("Social feeds", "Social feeds"),
-                              ("A bit of everything", "A bit of everything")],
-                    selected: target
-                ) { value in
-                    target = value
-                    SharedStore.quizTarget = value
-                }.tag(2)
-
-                quizPage(
-                    title: "What would you do\nwith the time back?",
-                    subtitle: "Your goal, your rules.",
-                    options: [("Focus better", "Focus better"),
-                              ("Sleep earlier", "Sleep earlier"),
-                              ("Study / work", "Study or work"),
-                              ("Be present", "Be present with people")],
-                    selected: goal
-                ) { value in
-                    goal = value
-                    SharedStore.quizGoal = value
-                }.tag(3)
-
-                projectionPage.tag(4)
-                howItWorksPage.tag(5)
-                setupPage.tag(6)
-                armedPage.tag(7)
+            // Conditional rendering, not a swipeable TabView: pages
+            // cannot be skipped by swiping, so setup (authorization +
+            // a non-empty block list) cannot be bypassed on the way
+            // to the "armed" page. Scrolling inside a page still works.
+            Group {
+                switch page {
+                case 0:
+                    onboardingPage(
+                        icon: "iphone.gen3.radiowaves.left.and.right",
+                        title: "Your feed is stealing\nyour day.",
+                        subtitle: "Short videos and games are designed to "
+                            + "keep you scrolling. NoScroll puts you "
+                            + "back in charge.")
+                case 1:
+                    quizPage(
+                        title: "How much time do you\nlose each day?",
+                        subtitle: "Be honest — nobody sees this but you. "
+                            + "It never leaves your iPhone.",
+                        options: [(60, "About 1 hour"), (120, "About 2 hours"),
+                                  (180, "About 3 hours"), (300, "5+ hours")],
+                        selected: dailyMinutes
+                    ) { value in
+                        dailyMinutes = value
+                        SharedStore.quizDailyMinutes = value
+                    }
+                case 2:
+                    quizPage(
+                        title: "What do you most\nwant to cut back?",
+                        subtitle: "We'll aim your first rule at it.",
+                        options: [("Short videos", "Short videos"),
+                                  ("Games", "Games"),
+                                  ("Social feeds", "Social feeds"),
+                                  ("A bit of everything", "A bit of everything")],
+                        selected: target
+                    ) { value in
+                        target = value
+                        SharedStore.quizTarget = value
+                    }
+                case 3:
+                    quizPage(
+                        title: "What would you do\nwith the time back?",
+                        subtitle: "Your goal, your rules.",
+                        options: [("Focus better", "Focus better"),
+                                  ("Sleep earlier", "Sleep earlier"),
+                                  ("Study / work", "Study or work"),
+                                  ("Be present", "Be present with people")],
+                        selected: goal
+                    ) { value in
+                        goal = value
+                        SharedStore.quizGoal = value
+                    }
+                case 4:
+                    projectionPage
+                case 5:
+                    howItWorksPage
+                case 6:
+                    setupPage
+                default:
+                    armedPage
+                }
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            HStack(spacing: 8) {
+                ForEach(0...lastPage, id: \.self) { index in
+                    Circle()
+                        .fill(index == page ? Theme.accent : Color.gray.opacity(0.4))
+                        .frame(width: 8, height: 8)
+                }
+            }
 
             if page < 6 {
                 Button("Continue") {
@@ -92,6 +112,7 @@ struct OnboardingView: View {
         .sheet(isPresented: $showPaywall, onDismiss: onFinish) {
             PaywallView()
         }
+        .onAppear { appState.refresh() }
     }
 
     // MARK: - Pages
@@ -163,27 +184,56 @@ struct OnboardingView: View {
         .padding(.horizontal)
     }
 
-    /// Personalized projection from the quiz answers.
+    /// Personalized projection from the quiz answers. "Spent" (at the
+    /// current daily rate) and "saved" (after capping at the allowance)
+    /// are different numbers and are labelled as such; days are derived
+    /// from the same hours figure so the two always agree.
     private var projectionPage: some View {
+        let spentHoursPerYear =
+            Int((Double(dailyMinutes) * 365 / 60).rounded())
+        let spentDaysPerYear =
+            Int((Double(spentHoursPerYear) / 24).rounded())
         let savedPerDay = max(0, dailyMinutes - allowance)
-        let hoursPerYear = savedPerDay * 365 / 60
-        let daysPerYear = hoursPerYear / 24
+        let savedHoursPerYear =
+            Int((Double(savedPerDay) * 365 / 60).rounded())
+        let savedDaysPerYear =
+            Int((Double(savedHoursPerYear) / 24).rounded())
         return VStack(spacing: 20) {
             Spacer()
             Image(systemName: "hourglass")
                 .font(.system(size: 64))
                 .foregroundStyle(Theme.accent)
-            Text("That's about \(hoursPerYear) hours\na year.")
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-            Text("Roughly \(daysPerYear) full days spent on "
-                 + "\(target.lowercased()). Cap it at \(allowance) minutes "
-                 + "a day and most of that time comes back — for "
-                 + "\(goal.lowercased()).")
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
+            if savedPerDay > 0 {
+                Text("You could get back about\n\(savedHoursPerYear) hours a year.")
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                Text("At about \(dailyMinutes) minutes a day, that's "
+                     + "roughly \(spentHoursPerYear) hours "
+                     + "(\(spentDaysPerYear) full days) a year spent on "
+                     + "\(target.lowercased()). Cap it at \(allowance) "
+                     + "minutes a day and you'd save about "
+                     + "\(savedHoursPerYear) hours "
+                     + "(\(savedDaysPerYear) full days) of that — for "
+                     + "\(goal.lowercased()). You'll pick your allowance "
+                     + "in setup; a different cap changes the saving.")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+            } else {
+                Text("That's already within\na \(allowance)-minute cap.")
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                Text("At about \(dailyMinutes) minutes a day you're "
+                     + "spending roughly \(spentHoursPerYear) hours "
+                     + "(\(spentDaysPerYear) full days) a year on "
+                     + "\(target.lowercased()). A daily cap keeps it "
+                     + "from creeping up — time for \(goal.lowercased()).")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+            }
             Text("Estimate based on your answers. Your actual results "
                  + "are tracked in History.")
                 .font(.caption)
@@ -263,6 +313,19 @@ struct OnboardingView: View {
                     if appState.isAuthorized {
                         Label("Access granted", systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.green)
+                    } else if appState.authorizationStatus == .denied {
+                        // iOS won't show the prompt again after a denial;
+                        // the only way back is iOS Settings.
+                        Text("Screen Time access was denied, so NoScroll "
+                             + "can't block anything yet. Allow it in "
+                             + "iOS Settings > Screen Time > NoScroll, "
+                             + "then come back here — this page updates "
+                             + "automatically.")
+                            .font(.subheadline)
+                            .foregroundStyle(.orange)
+                        Link("Open iOS Settings",
+                             destination: URL(string: UIApplication.openSettingsURLString)!)
+                            .font(.subheadline.bold())
                     } else {
                         Button("Allow access") {
                             Task { await appState.requestAuthorization() }
@@ -282,12 +345,31 @@ struct OnboardingView: View {
                          + "your chat apps out.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    Button(draftSelection.applicationTokens.isEmpty
-                           ? "Choose apps" : "\(draftSelection.applicationTokens.count) apps selected") {
+                    Button(selectionSummary) {
                         showPicker = true
                     }
                     .buttonStyle(.bordered)
                     .disabled(!appState.isAuthorized)
+                    if !appState.isAuthorized {
+                        Text("Allow Screen Time access above first, "
+                             + "then choose what to block.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if freePlanWouldTrim {
+                        Text(store.isPro
+                             ? ""
+                             : "Free plan blocks up to 3 individual apps. "
+                                + "Categories and websites are Pro "
+                                + "features and will be removed when you "
+                                + "arm this rule"
+                                + (draftSelection.applicationTokens.isEmpty
+                                   ? " — pick at least one individual app, "
+                                     + "or upgrade to Pro, to continue."
+                                   : "."))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                 }
                 .cardStyle()
 
@@ -306,27 +388,117 @@ struct OnboardingView: View {
                 }
                 .cardStyle()
 
+                if let armError {
+                    Text(armError)
+                        .font(.subheadline)
+                        .foregroundStyle(.orange)
+                }
+
                 Button("Arm my first rule") {
-                    // Auto-arm: save the rule and turn protection on now.
+                    // Auto-arm: save the rule and turn protection on
+                    // now, then verify it really armed before showing
+                    // the confirmation page.
                     appState.saveSelection(draftSelection, isPro: store.isPro)
                     appState.setAllowance(allowance)
                     appState.setBlockingEnabled(true)
                     SharedStore.syncActiveSceneFromLegacy()
-                    withAnimation { page = lastPage }
+                    if appState.isAuthorized, appState.hasSelection,
+                       appState.blockingEnabled {
+                        armError = nil
+                        withAnimation { page = lastPage }
+                    } else {
+                        armError = appState.blockingNotice
+                            ?? "Protection couldn't be turned on. Check "
+                                + "Screen Time access and your app "
+                                + "selection, then try again."
+                        appState.blockingNotice = nil
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .tint(Theme.accent)
                 .frame(maxWidth: .infinity)
-                .disabled(!appState.isAuthorized
-                          || draftSelection.applicationTokens.isEmpty
-                            && draftSelection.categoryTokens.isEmpty)
+                .disabled(!canArm)
             }
             .padding(.vertical)
         }
     }
 
+    /// Accurate selection summary, including categories and websites
+    /// (picking only a category must not read as "0 apps selected").
+    private var selectionSummary: String {
+        var parts: [String] = []
+        let apps = draftSelection.applicationTokens.count
+        let categories = draftSelection.categoryTokens.count
+        let websites = draftSelection.webDomainTokens.count
+        if apps > 0 { parts.append("\(apps) app\(apps == 1 ? "" : "s")") }
+        if categories > 0 {
+            parts.append("\(categories) categor\(categories == 1 ? "y" : "ies")")
+        }
+        if websites > 0 {
+            parts.append("\(websites) website\(websites == 1 ? "" : "s")")
+        }
+        return parts.isEmpty ? "Choose apps"
+            : parts.joined(separator: " · ") + " selected"
+    }
+
+    /// The free plan would trim this draft (categories/websites, or
+    /// more than 3 apps) when the rule is armed.
+    private var freePlanWouldTrim: Bool {
+        !store.isPro && !appState.isWithinFreeLimit(draftSelection)
+    }
+
+    /// Arming requires authorization and a list that is still
+    /// non-empty after any free-plan trimming.
+    private var canArm: Bool {
+        guard appState.isAuthorized else { return false }
+        if store.isPro {
+            return AppState.selectionIsNonEmpty(draftSelection)
+        }
+        return !draftSelection.applicationTokens.isEmpty
+    }
+
     private var armedPage: some View {
+        // Defense in depth: never claim a rule is armed when access
+        // is missing or the block list is empty.
+        if !appState.isAuthorized || !appState.hasSelection
+            || !appState.blockingEnabled {
+            return AnyView(notArmedPage)
+        }
+        return AnyView(armedContent)
+    }
+
+    private var notArmedPage: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "shield.slash")
+                .font(.system(size: 72))
+                .foregroundStyle(.orange)
+            Text("Not armed yet.")
+                .font(.largeTitle.bold())
+                .multilineTextAlignment(.center)
+            Text(!appState.isAuthorized
+                 ? "Screen Time access is off, so NoScroll can't block "
+                    + "apps yet. Allow it in setup (or iOS Settings > "
+                    + "Screen Time), then arm your first rule."
+                 : "Your block list is empty, so there's nothing to "
+                    + "protect yet. Go back to setup and choose at "
+                    + "least one app.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
+            Button("Back to setup") {
+                withAnimation { page = 6 }
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .tint(Theme.accent)
+            Spacer()
+        }
+    }
+
+    private var armedContent: some View {
         VStack(spacing: 20) {
             Spacer()
             Image(systemName: "shield.fill")

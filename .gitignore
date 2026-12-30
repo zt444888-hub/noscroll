@@ -28,3 +28,9 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Signing / archives (never commit)
+*.mobileprovision
+*.p12
+*.xcarchive
+*.cer

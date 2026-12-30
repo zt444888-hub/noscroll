@@ -123,7 +123,10 @@ struct NoScrollWidgetView: View {
     }
 
     private var ringColor: Color {
+        // Same priority as WidgetData.statusText / ringFraction:
+        // emergency pass wins over exhausted/blocking.
         if !entry.data.blockingEnabled { return .gray }
+        if entry.data.emergencyActive { return accent }
         if entry.data.allowanceExhausted || entry.data.manualBlock
             || entry.data.inBlockWindow {
             return .orange

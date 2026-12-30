@@ -5,9 +5,22 @@ struct HomeView: View {
     @EnvironmentObject private var appState: AppState
     @State private var showCooling = false
     @State private var refreshTick = 0
+    /// Minute tick so time-based status (block window, emergency
+    /// pass expiry, manual block at midnight) stays current while
+    /// the home screen is open.
+    private let minuteTimer = Timer.publish(every: 60, on: .main,
+                                            in: .common).autoconnect()
 
     private var statusText: String {
         _ = refreshTick
+        // Unauthorized beats everything: no other status is true
+        // while blocking cannot run.
+        if !appState.isAuthorized {
+            return "Screen Time access is off — blocking isn't working"
+        }
+        if appState.blockingEnabled, !appState.hasSelection {
+            return "Nothing selected to block — pick apps in Rules"
+        }
         if !appState.blockingEnabled { return "Protection is off" }
         if SharedStore.emergencyActive { return "Emergency pass active" }
         if SharedStore.manualBlock { return "Blocked right now" }
@@ -17,7 +30,8 @@ struct HomeView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        let _ = refreshTick
+        return NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
                     bigSwitch
@@ -26,6 +40,7 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
 
                     if SharedStore.hasPendingUnlockRequest,
+                       SharedStore.shouldShieldNow,
                        SharedStore.unlockMethod != .strict,
                        SharedStore.emergencyRemainingToday > 0 {
                         VStack(spacing: 10) {
@@ -44,7 +59,7 @@ struct HomeView: View {
                                  value: "\(SharedStore.blockedToday)",
                                  icon: "hand.raised.fill")
                         statCard(title: "Streak",
-                                 value: "\(SharedStore.streakCount) days",
+                                 value: "\(SharedStore.effectiveStreakCount) days",
                                  icon: "flame.fill")
                     }
 
@@ -68,16 +83,31 @@ struct HomeView: View {
 
                     historyCard
 
-                    if appState.blockingEnabled {
-                        VStack(spacing: 12) {
-                            Button(appState.manualBlock ? "Stop blocking now" : "Block right now") {
+                    // Always available: "Block right now" also turns
+                    // protection on (with the same authorization /
+                    // empty-list validation) when it was off.
+                    VStack(spacing: 12) {
+                            Button(appState.manualBlock
+                                   ? "Stop manual block"
+                                   : "Block right now") {
                                 appState.setManualBlock(!appState.manualBlock)
                                 refreshTick += 1
                             }
                             .buttonStyle(.bordered)
                             .frame(maxWidth: .infinity)
 
-                            if SharedStore.shouldShieldNow || SharedStore.allowanceExhaustedToday {
+                            if appState.manualBlock,
+                               SharedStore.allowanceExhaustedToday
+                                || SharedStore.isInBlockWindowNow {
+                                Text("Stopping the manual block won't "
+                                     + "unblock apps while your allowance "
+                                     + "is used up or the block window "
+                                     + "is active.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            if SharedStore.shouldShieldNow {
                                 if SharedStore.unlockMethod == .strict {
                                     Label("Strict mode: no emergency pass. Blocked until the allowance resets or the block window ends.",
                                           systemImage: "lock.fill")
@@ -92,9 +122,8 @@ struct HomeView: View {
                                     .frame(maxWidth: .infinity)
                                 }
                             }
-                        }
-                        .cardStyle()
                     }
+                    .cardStyle()
 
                     if !appState.isAuthorized {
                         VStack(alignment: .leading, spacing: 8) {
@@ -111,11 +140,20 @@ struct HomeView: View {
                                    + "permission to block apps.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
-                            Button("Re-allow access") {
-                                Task { await appState.requestAuthorization() }
+                            if appState.authorizationStatus != .denied {
+                                Button("Re-allow access") {
+                                    Task { await appState.requestAuthorization() }
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(Theme.accent)
+                            } else {
+                                Text("iOS won't ask again after a "
+                                     + "denial — allow Screen Time access "
+                                     + "for NoScroll in iOS Settings, then "
+                                     + "come back here.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(Theme.accent)
                             Link("Open iOS Settings",
                                  destination: URL(string: UIApplication.openSettingsURLString)!)
                                 .font(.subheadline)
@@ -131,16 +169,14 @@ struct HomeView: View {
                 appState.refresh()
                 refreshTick += 1
             }
-            .alert("Scheduled change",
-                   isPresented: Binding(
-                    get: { appState.relaxationNotice != nil },
-                    set: { if !$0 { appState.relaxationNotice = nil } }
-                   )) {
-                Button("Got it", role: .cancel) {
-                    appState.relaxationNotice = nil
+            .onReceive(minuteTimer) { _ in
+                refreshTick += 1
+                // A delayed change coming due while the app is open
+                // applies without waiting for the next foregrounding.
+                if appState.pendingRelaxations.contains(
+                    where: { $0.effectiveAt <= Date() }) {
+                    appState.refresh()
                 }
-            } message: {
-                Text(appState.relaxationNotice ?? "")
             }
             .sheet(isPresented: $showCooling) {
                 UnlockTaskView {
@@ -220,9 +256,10 @@ struct HomeView: View {
                             radius: 24)
                 VStack(spacing: 8) {
                     Image(systemName: appState.blockingEnabled
+                            && appState.canProtect
                           ? "shield.fill" : "shield.slash")
                         .font(.system(size: 56))
-                    Text(appState.blockingEnabled ? "Protected" : "Tap to protect")
+                    Text(bigSwitchLabel)
                         .font(.headline)
                 }
                 .foregroundStyle(.white)
@@ -230,6 +267,11 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .padding(.top, 12)
+    }
+
+    private var bigSwitchLabel: String {
+        if !appState.blockingEnabled { return "Tap to protect" }
+        return appState.canProtect ? "Protected" : "Action needed"
     }
 
     private func statCard(title: String, value: String, icon: String) -> some View {

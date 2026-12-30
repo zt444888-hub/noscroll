@@ -29,9 +29,11 @@ struct WidgetData {
     /// exhausted/blocking = full, within allowance = partial track,
     /// protection off = empty.
     var ringFraction: Double {
+        // Same priority as statusText: emergency pass wins over
+        // exhausted/blocking, so the ring is not full during a pass.
         if !blockingEnabled { return 0 }
-        if allowanceExhausted || manualBlock || inBlockWindow { return 1 }
         if emergencyActive { return 0.5 }
+        if allowanceExhausted || manualBlock || inBlockWindow { return 1 }
         return 0.25
     }
 
@@ -40,26 +42,52 @@ struct WidgetData {
             ?? .standard
         let cal = Calendar.current
         let c = cal.dateComponents([.year, .month, .day], from: now)
-        let todayKey = "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+        // Zero-padded yyyy-MM-dd, matching SharedStore.dayKey; the
+        // legacy unpadded key is still honoured when reading.
+        let todayKey = String(format: "%04d-%02d-%02d",
+                              c.year ?? 0, c.month ?? 0, c.day ?? 0)
+        let legacyTodayKey = "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+        func isToday(_ stored: String?) -> Bool {
+            stored == todayKey || stored == legacyTodayKey
+        }
 
         let blockedByDay =
             (defaults.dictionary(forKey: "blockedByDay") as? [String: Int]) ?? [:]
-        let streak = defaults.integer(forKey: "streakCount")
-        let best = max(defaults.integer(forKey: "bestStreak"), streak)
+        let rawStreak = defaults.integer(forKey: "streakCount")
+        let best = max(defaults.integer(forKey: "bestStreak"), rawStreak)
+        // Effective streak, mirroring SharedStore.effectiveStreakCount:
+        // 0 when the last protected day is neither today nor yesterday.
+        var streak = 0
+        if let lastKey = defaults.string(forKey: "streakLastDate") {
+            let parts = lastKey.split(separator: "-").compactMap { Int($0) }
+            if parts.count == 3,
+               let last = cal.date(from: DateComponents(
+                   year: parts[0], month: parts[1], day: parts[2])) {
+                let days = cal.dateComponents(
+                    [.day], from: cal.startOfDay(for: last),
+                    to: cal.startOfDay(for: now)).day ?? Int.max
+                streak = days <= 1 ? rawStreak : 0
+            }
+        }
 
-        // Effective allowance (weekend-aware for Pro), mirroring SharedStore.
-        var allowance = defaults.integer(forKey: "allowanceMinutes")
-        if allowance == 0 { allowance = 30 }
+        // Effective allowance (weekend-aware for Pro), mirroring
+        // SharedStore: unset means the default, an explicit 0 is a
+        // real zero allowance.
+        var allowance = defaults.object(forKey: "allowanceMinutes") == nil
+            ? 30
+            : min(600, max(0, defaults.integer(forKey: "allowanceMinutes")))
         let weekday = cal.component(.weekday, from: now)
         if defaults.bool(forKey: "isPro"),
            defaults.bool(forKey: "useWeekendAllowance"),
            weekday == 1 || weekday == 7 {
-            let weekend = defaults.integer(forKey: "weekendAllowanceMinutes")
-            allowance = weekend == 0 ? 60 : weekend
+            allowance = defaults.object(forKey: "weekendAllowanceMinutes") == nil
+                ? 60
+                : min(600, max(0,
+                    defaults.integer(forKey: "weekendAllowanceMinutes")))
         }
 
         let manualBlock = defaults.bool(forKey: "manualBlock")
-            && defaults.string(forKey: "manualBlockDate") == todayKey
+            && isToday(defaults.string(forKey: "manualBlockDate"))
 
         var inWindow = false
         if defaults.bool(forKey: "blockWindowEnabled") {
@@ -79,11 +107,16 @@ struct WidgetData {
         return WidgetData(
             streak: streak,
             bestStreak: best,
-            blockedToday: blockedByDay[todayKey] ?? 0,
+            blockedToday: (blockedByDay[todayKey] ?? 0)
+                + (todayKey == legacyTodayKey
+                    ? 0 : blockedByDay[legacyTodayKey] ?? 0),
             allowanceMinutes: allowance,
             blockingEnabled: defaults.bool(forKey: "blockingEnabled"),
+            // A zero allowance counts as exhausted for display: the
+            // shield is up all day (see SharedStore.shouldShieldNow).
             allowanceExhausted:
-                defaults.string(forKey: "allowanceExhaustedDate") == todayKey,
+                isToday(defaults.string(forKey: "allowanceExhaustedDate"))
+                || allowance == 0,
             manualBlock: manualBlock,
             inBlockWindow: inWindow,
             emergencyActive: (emergencyUntil ?? .distantPast) > now

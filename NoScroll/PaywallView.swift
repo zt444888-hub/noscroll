@@ -7,13 +7,16 @@ struct PaywallView: View {
     @State private var selectedID = StoreManager.yearlyID
 
     // Outcome-focused copy: sell the result, not the underlying API.
+    // Every item here is actually gated behind Pro. Unlock tasks
+    // (wait / breathe / push-ups / strict) are free for everyone, so
+    // they are deliberately not listed as a Pro benefit.
     private let features = [
         "Work, Study and Night scenes — a rule for every part of your day",
         "Block unlimited apps, not just 3",
+        "Block whole categories and websites, not just single apps",
         "Weekend allowance: looser Saturdays, stricter Mondays",
-        "Full history — see every day you've stayed in control",
-        "Up to 5 emergency passes a day (you set the limit)",
-        "Your choice of unlock task: wait, breathe, push-ups or strict"
+        "Extended history — up to 400 days, not just the last 7",
+        "Up to 5 emergency passes a day (you set the limit)"
     ]
 
     var body: some View {
@@ -61,21 +64,20 @@ struct PaywallView: View {
                     }
 
                     Button {
-                        if let product = store.products.first(where: { $0.id == selectedID }) {
+                        if let product = selectedProduct {
                             Task {
                                 await store.purchase(product)
                                 if store.isPro { dismiss() }
                             }
                         }
                     } label: {
-                        Text(selectedID == StoreManager.yearlyID
-                             ? "Start 7-day free trial" : "Upgrade to Pro")
+                        Text(purchaseButtonTitle)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .tint(Theme.accent)
-                    .disabled(store.products.isEmpty || store.isLoading)
+                    .disabled(selectedProduct == nil || store.isLoading)
 
                     Label("Private by design: everything stays on your "
                           + "iPhone. No account, no tracking, no data "
@@ -84,7 +86,7 @@ struct PaywallView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
-                    Text("Yearly plan: 7-day free trial, then $29.99/year. Monthly plan: $5.99/month. Lifetime: $79.99 once. Subscriptions renew automatically until cancelled in iOS Settings > Apple ID > Subscriptions, at least 24 hours before the period ends. Prices may vary by region; the price shown on the plan is the price you pay.")
+                    Text(priceFooterText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
@@ -106,6 +108,10 @@ struct PaywallView: View {
                 .padding()
             }
             .background(Theme.background.ignoresSafeArea())
+            .onAppear { correctSelectedID() }
+            .onChange(of: store.products.map(\.id)) { _, _ in
+                correctSelectedID()
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Not now") { dismiss() }
@@ -121,6 +127,62 @@ struct PaywallView: View {
                 Text(store.errorMessage ?? "")
             }
         }
+    }
+
+    private var selectedProduct: Product? {
+        store.products.first { $0.id == selectedID }
+    }
+
+    /// If the default (yearly) product didn't load, select a product
+    /// that actually exists instead of leaving a dead selection.
+    private func correctSelectedID() {
+        guard !store.products.isEmpty,
+              selectedProduct == nil else { return }
+        selectedID = store.yearly?.id ?? store.products[0].id
+    }
+
+    private var purchaseButtonTitle: String {
+        if let product = selectedProduct,
+           let trial = store.trialText(for: product) {
+            return "Start \(trial)"
+        }
+        return "Upgrade to Pro"
+    }
+
+    /// Footer built from StoreKit display prices and real trial
+    /// eligibility — never hard-coded amounts or a trial promise for
+    /// users who are not eligible.
+    private var priceFooterText: String {
+        var parts: [String] = []
+        if let yearly = store.yearly {
+            if let trial = store.trialText(for: yearly) {
+                parts.append("Yearly plan: \(trial), then "
+                             + "\(yearly.displayPrice)/year.")
+            } else {
+                parts.append("Yearly plan: \(yearly.displayPrice)/year.")
+            }
+        }
+        if let monthly = store.monthly {
+            if let trial = store.trialText(for: monthly) {
+                parts.append("Monthly plan: \(trial), then "
+                             + "\(monthly.displayPrice)/month.")
+            } else {
+                parts.append("Monthly plan: \(monthly.displayPrice)/month.")
+            }
+        }
+        if let lifetime = store.lifetime {
+            parts.append("Lifetime: \(lifetime.displayPrice) once.")
+        }
+        if parts.isEmpty {
+            parts.append("Prices are shown on each plan above before "
+                         + "you buy.")
+        }
+        parts.append("Subscriptions renew automatically until cancelled "
+                     + "in iOS Settings > Apple ID > Subscriptions, at "
+                     + "least 24 hours before the period ends. Prices "
+                     + "may vary by region; the price shown on the plan "
+                     + "is the price you pay.")
+        return parts.joined(separator: " ")
     }
 
     private func planRow(_ product: Product) -> some View {
@@ -166,11 +228,14 @@ struct PaywallView: View {
     }
 
     private func planSubtitle(_ product: Product) -> String {
+        let trial = store.trialText(for: product)
         switch product.id {
         case StoreManager.yearlyID:
-            return "7-day free trial, then billed yearly"
+            return trial.map { "\($0), then billed yearly" }
+                ?? "Billed yearly, cancel anytime"
         case StoreManager.monthlyID:
-            return "Billed monthly, cancel anytime"
+            return trial.map { "\($0), then billed monthly" }
+                ?? "Billed monthly, cancel anytime"
         case StoreManager.lifetimeID:
             return "One payment, yours forever"
         default:

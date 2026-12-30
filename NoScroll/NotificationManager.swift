@@ -16,14 +16,30 @@ enum NotificationManager {
 
     /// Request permission once, at a sensible moment (onboarding done
     /// or first protection enable). Safe to call repeatedly.
-    static func requestPermissionIfNeeded() {
+    /// - Parameter onGranted: run on the main actor once permission is
+    ///   (or already was) granted, so callers can schedule reminders
+    ///   that were waiting on authorization — e.g. the trial reminder
+    ///   after a purchase.
+    static func requestPermissionIfNeeded(
+        onGranted: (@MainActor () -> Void)? = nil) {
         let center = UNUserNotificationCenter.current()
         center.getNotificationSettings { settings in
-            guard settings.authorizationStatus == .notDetermined else { return }
-            center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                if granted {
-                    Task { @MainActor in rescheduleAll() }
+            switch settings.authorizationStatus {
+            case .authorized, .provisional:
+                if let onGranted {
+                    Task { @MainActor in onGranted() }
                 }
+            case .notDetermined:
+                center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                    if granted {
+                        Task { @MainActor in
+                            rescheduleAll()
+                            onGranted?()
+                        }
+                    }
+                }
+            default:
+                break
             }
         }
     }
@@ -74,10 +90,11 @@ enum NotificationManager {
             else { continue }
             let content = UNMutableNotificationContent()
             content.title = "Keep your streak alive"
-            content.body = SharedStore.streakCount > 0
-                ? "Your \(SharedStore.streakCount)-day streak is on the "
-                    + "line. Turn protection on in NoScroll to keep it going."
-                : "Turn protection on in NoScroll to start a streak today."
+            // No day count here: these are scheduled up to a week
+            // ahead, so any number baked in now would be stale (or
+            // simply wrong) by the time the reminder fires.
+            content.body = "Turn protection on in NoScroll today to "
+                + "keep your streak going."
             content.sound = .default
             let components = cal.dateComponents(
                 [.year, .month, .day, .hour, .minute], from: fire)
@@ -106,21 +123,13 @@ enum NotificationManager {
             sundays.append(next)
             cursor = next
         }
-        for (index, sunday) in sundays.enumerated() {
+        for sunday in sundays {
             let content = UNMutableNotificationContent()
             content.title = "Your week in NoScroll"
-            if index == 0 {
-                let week = SharedStore.recentHistory(days: 7)
-                let blocks = week.reduce(0) { $0 + $1.blocks }
-                let protectedDays = week.filter(\.wasProtected).count
-                content.body = "This week: \(blocks) blocks, protection on "
-                    + "\(protectedDays) of 7 days, "
-                    + "\(SharedStore.streakCount)-day streak. "
-                    + "Open NoScroll to see the full picture."
-            } else {
-                content.body = "See your blocks, streak and history "
-                    + "for the week in NoScroll."
-            }
+            // Generic on purpose: a body baked in at schedule time
+            // would describe the wrong week by the time it fires.
+            content.body = "See your blocks, streak and history "
+                + "for the week in NoScroll."
             content.sound = .default
             let components = cal.dateComponents(
                 [.year, .month, .day, .hour, .minute], from: sunday)

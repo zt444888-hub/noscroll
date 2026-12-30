@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// Proof it works: daily blocks + protected days.
-/// Free plan shows the last 7 days; Pro shows the full history.
+/// Free plan shows the last 7 days; Pro shows the retained
+/// history (protected days are kept for up to 400 days, daily
+/// block counts for up to 120 days — not literally forever).
 struct HistoryView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var store: StoreManager
@@ -16,7 +18,7 @@ struct HistoryView: View {
             Section {
                 HStack(spacing: 12) {
                     summaryCard(title: "Current streak",
-                                value: "\(SharedStore.streakCount) days",
+                                value: "\(SharedStore.effectiveStreakCount) days",
                                 icon: "flame.fill")
                     summaryCard(title: "Best streak",
                                 value: "\(SharedStore.bestStreak) days",
@@ -26,7 +28,8 @@ struct HistoryView: View {
                 .listRowInsets(EdgeInsets())
             }
 
-            Section(store.isPro ? "Full history" : "Last 7 days") {
+            Section(store.isPro ? "Extended history (up to 400 days)"
+                    : "Last 7 days") {
                 if rows.isEmpty {
                     Text("No history yet. Turn protection on and your "
                          + "first day will appear here.")
@@ -67,9 +70,9 @@ struct HistoryView: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("See your full history")
+                                Text("See your extended history")
                                     .foregroundStyle(.primary)
-                                Text("Pro keeps every day, not just the last 7.")
+                                Text("Pro shows up to 400 days of history, not just the last 7.")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -88,6 +91,7 @@ struct HistoryView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle("History")
+        .onAppear { appState.refresh() }
     }
 
     private func summaryCard(title: String, value: String,

@@ -24,6 +24,7 @@ enum SharedStore {
         static let emergencyUsedDate = "emergencyUsedDate"
         static let emergencyUsedCount = "emergencyUsedCount"
         static let emergencyUntil = "emergencyUntil"
+        static let emergencyWindowEnd = "emergencyWindowEnd"
         static let coolingStartedAt = "coolingStartedAt"
         static let unlockMethod = "unlockMethod"
         static let coolingSeconds = "coolingSeconds"
@@ -71,7 +72,9 @@ enum SharedStore {
 
     static var selectedAppCount: Int { selection.applicationTokens.count }
     static var hasSelection: Bool {
-        !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty
+        !selection.applicationTokens.isEmpty
+            || !selection.categoryTokens.isEmpty
+            || !selection.webDomainTokens.isEmpty
     }
 
     // MARK: - Settings
@@ -90,7 +93,8 @@ enum SharedStore {
     static var manualBlock: Bool {
         get {
             defaults.bool(forKey: Key.manualBlock)
-                && defaults.string(forKey: Key.manualBlockDate) == dayKey(for: Date())
+                && dayKeyMatches(defaults.string(forKey: Key.manualBlockDate),
+                                 Date())
         }
         set {
             defaults.set(newValue, forKey: Key.manualBlock)
@@ -98,12 +102,17 @@ enum SharedStore {
         }
     }
 
+    /// Daily allowance. Unset means the 30-minute default; an explicit
+    /// 0 is a real zero allowance (e.g. the Night scene) and must not
+    /// fall back to the default. Clamped to 0...600.
     static var allowanceMinutes: Int {
         get {
-            let v = defaults.integer(forKey: Key.allowanceMinutes)
-            return v == 0 ? 30 : v
+            guard defaults.object(forKey: Key.allowanceMinutes) != nil
+            else { return 30 }
+            return min(600, max(0, defaults.integer(forKey: Key.allowanceMinutes)))
         }
-        set { defaults.set(newValue, forKey: Key.allowanceMinutes) }
+        set { defaults.set(min(600, max(0, newValue)),
+                           forKey: Key.allowanceMinutes) }
     }
 
     /// Pro: different allowance on weekends. Falls back to the weekday
@@ -115,10 +124,18 @@ enum SharedStore {
 
     static var weekendAllowanceMinutes: Int {
         get {
-            let v = defaults.integer(forKey: Key.weekendAllowanceMinutes)
-            return v == 0 ? 60 : v
+            guard defaults.object(forKey: Key.weekendAllowanceMinutes) != nil
+            else { return 60 }
+            return min(600, max(0,
+                defaults.integer(forKey: Key.weekendAllowanceMinutes)))
         }
-        set { defaults.set(newValue, forKey: Key.weekendAllowanceMinutes) }
+        set { defaults.set(min(600, max(0, newValue)),
+                           forKey: Key.weekendAllowanceMinutes) }
+    }
+
+    /// Whether today's effective allowance comes from the weekend value.
+    static var isWeekendAllowanceInEffect: Bool {
+        isPro && useWeekendAllowance && isWeekendToday
     }
 
     static var isWeekendToday: Bool {
@@ -128,7 +145,7 @@ enum SharedStore {
 
     /// The allowance that applies today (weekend-aware for Pro).
     static var effectiveAllowanceMinutes: Int {
-        if isPro, useWeekendAllowance, isWeekendToday {
+        if isWeekendAllowanceInEffect {
             return weekendAllowanceMinutes
         }
         return allowanceMinutes
@@ -169,7 +186,25 @@ enum SharedStore {
 
     static var unlockMethod: UnlockMethod {
         get { UnlockMethod(rawValue: defaults.string(forKey: Key.unlockMethod) ?? "") ?? .wait }
-        set { defaults.set(newValue.rawValue, forKey: Key.unlockMethod) }
+        set {
+            defaults.set(newValue.rawValue, forKey: Key.unlockMethod)
+            // Entering strict mode must not let an already-queued
+            // relaxation land on the short (1-hour) delay: push every
+            // pending change out to at least the strict delay. This
+            // edits pendingRelaxations directly, so it cannot recurse
+            // back into this setter.
+            if newValue == .strict {
+                let floor = Date().addingTimeInterval(12 * 3600)
+                let pending = pendingRelaxations
+                if pending.contains(where: { $0.effectiveAt < floor }) {
+                    pendingRelaxations = pending.map { item in
+                        var item = item
+                        item.effectiveAt = max(item.effectiveAt, floor)
+                        return item
+                    }
+                }
+            }
+        }
     }
 
     /// Cooling-off seconds for the "wait" unlock task (5-60).
@@ -219,13 +254,17 @@ enum SharedStore {
 
     static var hasPendingUnlockRequest: Bool {
         guard let at = pendingUnlockRequestedAt else { return false }
-        return Date().timeIntervalSince(at) < 30 * 60
+        let age = Date().timeIntervalSince(at)
+        // A future timestamp (clock change / corrupt value) is invalid,
+        // not "just requested".
+        return age >= 0 && age < 30 * 60
     }
 
     // MARK: - Runtime state
 
     static var allowanceExhaustedToday: Bool {
-        get { defaults.string(forKey: Key.allowanceExhaustedDate) == dayKey(for: Date()) }
+        get { dayKeyMatches(defaults.string(forKey: Key.allowanceExhaustedDate),
+                            Date()) }
         set {
             defaults.set(newValue ? dayKey(for: Date()) : nil,
                          forKey: Key.allowanceExhaustedDate)
@@ -242,6 +281,16 @@ enum SharedStore {
         return until > Date()
     }
 
+    /// End of the current emergency-pass monitoring window, recorded so
+    /// the monitor extension can tell whether an intervalDidEnd belongs
+    /// to the current pass or to a previous, already-replaced one.
+    static var emergencyWindowEnd: Date? {
+        get { defaults.object(forKey: Key.emergencyWindowEnd) as? Date }
+        set { defaults.set(newValue, forKey: Key.emergencyWindowEnd) }
+    }
+
+    /// Legacy key, no longer written or read by the shared layer or the
+    /// extensions. Kept only so older callers still compile; do not use.
     static var coolingStartedAt: Date? {
         get { defaults.object(forKey: Key.coolingStartedAt) as? Date }
         set { defaults.set(newValue, forKey: Key.coolingStartedAt) }
@@ -255,7 +304,8 @@ enum SharedStore {
     static var emergencyDailyLimit: Int { isPro ? emergencyDailyLimitCustom : 1 }
 
     static var emergencyUsedToday: Int {
-        guard defaults.string(forKey: Key.emergencyUsedDate) == dayKey(for: Date())
+        guard dayKeyMatches(defaults.string(forKey: Key.emergencyUsedDate),
+                            Date())
         else { return 0 }
         return defaults.integer(forKey: Key.emergencyUsedCount)
     }
@@ -264,25 +314,56 @@ enum SharedStore {
         max(0, emergencyDailyLimit - emergencyUsedToday)
     }
 
-    static func consumeEmergencyPass() {
+    /// Consume one of today's emergency passes. Refuses (returns false)
+    /// in strict mode, when none are left, when protection is off or
+    /// when nothing is selected — mirroring
+    /// ActivityScheduler.startEmergencyPass(). Callers should start the
+    /// pass first and consume only on success.
+    @discardableResult
+    static func consumeEmergencyPass() -> Bool {
+        guard unlockMethod != .strict,
+              emergencyRemainingToday > 0,
+              blockingEnabled,
+              hasSelection
+        else { return false }
         let today = dayKey(for: Date())
         let used = emergencyUsedToday
         defaults.set(today, forKey: Key.emergencyUsedDate)
         defaults.set(used + 1, forKey: Key.emergencyUsedCount)
+        return true
     }
 
     /// Whether selected apps should be shielded right now.
     static var shouldShieldNow: Bool {
         guard blockingEnabled, hasSelection else { return false }
         if emergencyActive { return false }
+        // A zero allowance shields immediately; the scheduler registers
+        // no threshold event for it (see ActivityScheduler).
+        if effectiveAllowanceMinutes == 0 { return true }
         return manualBlock || allowanceExhaustedToday || isInBlockWindowNow
     }
 
     // MARK: - Stats
 
+    /// Zero-padded yyyy-MM-dd, so keys sort chronologically as strings.
     static func dayKey(for date: Date) -> String {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+        return String(format: "%04d-%02d-%02d",
+                      c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    /// Canonical (zero-padded) form of a stored day key, accepting the
+    /// legacy unpadded format ("2026-12-5") written by older builds.
+    static func normalizedDayKey(_ key: String) -> String? {
+        guard let date = date(forDayKey: key) else { return nil }
+        return dayKey(for: date)
+    }
+
+    /// Whether a stored day key (either format) refers to `date`'s day.
+    static func dayKeyMatches(_ stored: String?, _ date: Date) -> Bool {
+        guard let stored, let normalized = normalizedDayKey(stored)
+        else { return false }
+        return normalized == dayKey(for: date)
     }
 
     static var blockedByDay: [String: Int] {
@@ -290,16 +371,31 @@ enum SharedStore {
         set { defaults.set(newValue, forKey: Key.blockedByDay) }
     }
 
-    static var blockedToday: Int { blockedByDay[dayKey(for: Date())] ?? 0 }
+    static var blockedToday: Int {
+        // Sum both key formats in case a legacy entry for today exists.
+        blockedByDay.reduce(0) { total, entry in
+            dayKeyMatches(entry.key, Date()) ? total + entry.value : total
+        }
+    }
 
     static func recordBlock() {
-        var dict = blockedByDay
-        let key = dayKey(for: Date())
-        dict[key, default: 0] += 1
-        // Keep only the last 120 days.
+        // Normalise keys (merging legacy unpadded duplicates) so the
+        // stored dictionary migrates to yyyy-MM-dd over time.
+        var dict: [String: Int] = [:]
+        for (key, value) in blockedByDay {
+            dict[normalizedDayKey(key) ?? key, default: 0] += value
+        }
+        dict[dayKey(for: Date()), default: 0] += 1
+        // Keep only the last 120 days, ordered by parsed date (string
+        // order is wrong for any legacy unpadded keys still around).
         if dict.count > 120 {
-            let sorted = dict.keys.sorted()
-            for old in sorted.prefix(dict.count - 120) { dict.removeValue(forKey: old) }
+            let sorted = dict.keys.sorted {
+                (date(forDayKey: $0) ?? .distantPast, $0)
+                    < (date(forDayKey: $1) ?? .distantPast, $1)
+            }
+            for old in sorted.prefix(dict.count - 120) {
+                dict.removeValue(forKey: old)
+            }
         }
         blockedByDay = dict
     }
@@ -315,6 +411,25 @@ enum SharedStore {
         set { defaults.set(newValue, forKey: Key.bestStreak) }
     }
 
+    /// Streak as it should be displayed. streakCount only updates when
+    /// protection is recorded, so a streak abandoned days ago would
+    /// otherwise keep showing its old value: if the last protected day
+    /// is neither today nor yesterday, the live streak is 0.
+    /// bestStreak is unaffected.
+    static var effectiveStreakCount: Int {
+        guard let lastKey = defaults.string(forKey: Key.streakLastDate),
+              let last = date(forDayKey: lastKey)
+        else { return 0 }
+        let cal = Calendar.current
+        let days = cal.dateComponents(
+            [.day], from: cal.startOfDay(for: last),
+            to: cal.startOfDay(for: Date())).day ?? Int.max
+        // days == 0: recorded today. days == 1: recorded yesterday,
+        // still alive until today ends. A future date (clock change)
+        // is treated as alive rather than wiping the display.
+        return days <= 1 ? streakCount : 0
+    }
+
     /// Day keys on which protection was on (for history).
     static var protectedDays: [String] {
         get { defaults.stringArray(forKey: Key.protectedDays) ?? [] }
@@ -324,14 +439,17 @@ enum SharedStore {
     /// Call when protection is on; counts consecutive days with protection.
     static func recordProtectionDay() {
         let today = dayKey(for: Date())
-        if !protectedDays.contains(today) {
-            protectedDays = protectedDays + [today]
-        }
+        // Normalise stored days so legacy unpadded keys deduplicate
+        // against today's padded key instead of double-counting.
+        var days = protectedDays.map { normalizedDayKey($0) ?? $0 }
+        if !days.contains(today) { days.append(today) }
+        protectedDays = days
         let last = defaults.string(forKey: Key.streakLastDate)
-        guard last != today else { return }
-        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())
-            .map { dayKey(for: $0) }
-        streakCount = (last == yesterday) ? streakCount + 1 : 1
+        guard !dayKeyMatches(last, Date()) else { return }
+        let yesterday = Calendar.current.date(
+            byAdding: .day, value: -1, to: Date())
+        let continuesStreak = yesterday.map { dayKeyMatches(last, $0) } ?? false
+        streakCount = continuesStreak ? streakCount + 1 : 1
         if streakCount > bestStreak { bestStreak = streakCount }
         defaults.set(today, forKey: Key.streakLastDate)
     }
@@ -345,35 +463,56 @@ enum SharedStore {
         let wasProtected: Bool
     }
 
+    /// Parse a day key in either the current zero-padded format
+    /// ("2026-12-05") or the legacy unpadded one ("2026-12-5").
     static func date(forDayKey key: String) -> Date? {
         let parts = key.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        return Calendar.current.date(
-            from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        guard parts.count == 3,
+              (1...12).contains(parts[1]), (1...31).contains(parts[2])
+        else { return nil }
+        let cal = Calendar.current
+        guard let date = cal.date(from: DateComponents(
+            year: parts[0], month: parts[1], day: parts[2]))
+        else { return nil }
+        // Calendar rolls invalid dates over (Feb 31 -> Mar 3); reject
+        // anything that does not round-trip to the same components.
+        let back = cal.dateComponents([.year, .month, .day], from: date)
+        guard back.year == parts[0], back.month == parts[1],
+              back.day == parts[2]
+        else { return nil }
+        return date
     }
 
     /// Most recent `days` calendar days, newest first (includes today).
     static func recentHistory(days: Int) -> [DayHistory] {
         let cal = Calendar.current
-        let protected = Set(protectedDays)
+        let protected = Set(protectedDays.map { normalizedDayKey($0) ?? $0 })
+        var blocks: [String: Int] = [:]
+        for (key, value) in blockedByDay {
+            blocks[normalizedDayKey(key) ?? key, default: 0] += value
+        }
         return (0..<max(1, days)).compactMap { offset in
             guard let date = cal.date(byAdding: .day, value: -offset, to: Date())
             else { return nil }
             let key = dayKey(for: date)
             return DayHistory(dayKey: key, date: date,
-                              blocks: blockedByDay[key] ?? 0,
+                              blocks: blocks[key] ?? 0,
                               wasProtected: protected.contains(key))
         }
     }
 
     /// Every day we have any record for, newest first (Pro full history).
     static func fullHistory() -> [DayHistory] {
-        let protected = Set(protectedDays)
-        let keys = Set(blockedByDay.keys).union(protected)
+        let protected = Set(protectedDays.map { normalizedDayKey($0) ?? $0 })
+        var blocks: [String: Int] = [:]
+        for (key, value) in blockedByDay {
+            blocks[normalizedDayKey(key) ?? key, default: 0] += value
+        }
+        let keys = Set(blocks.keys).union(protected)
         return keys.compactMap { key in
             guard let date = date(forDayKey: key) else { return nil }
             return DayHistory(dayKey: key, date: date,
-                              blocks: blockedByDay[key] ?? 0,
+                              blocks: blocks[key] ?? 0,
                               wasProtected: protected.contains(key))
         }
         .sorted { $0.date > $1.date }
@@ -383,7 +522,9 @@ enum SharedStore {
     /// Date-scoped keys already self-expire; this clears stale flags.
     static func performDailyResetIfNeeded() {
         if let until = emergencyUntil, until <= Date() { emergencyUntil = nil }
-        coolingStartedAt = nil
+        if let windowEnd = emergencyWindowEnd, windowEnd <= Date() {
+            emergencyWindowEnd = nil
+        }
     }
 
     // MARK: - Rule scenes (Pro: multiple; free: one)
@@ -462,14 +603,21 @@ enum SharedStore {
         if let data = scene.selectionData,
            let decoded = try? JSONDecoder().decode(
                FamilyActivitySelection.self, from: data),
-           !decoded.applicationTokens.isEmpty || !decoded.categoryTokens.isEmpty {
+           !decoded.applicationTokens.isEmpty
+               || !decoded.categoryTokens.isEmpty
+               || !decoded.webDomainTokens.isEmpty {
             selection = decoded
         }
-        allowanceMinutes = max(5, scene.allowanceMinutes)
+        // Keep a scene's zero allowance as zero (Night); the setter
+        // clamps to 0...600.
+        allowanceMinutes = scene.allowanceMinutes
         blockWindowEnabled = scene.windowEnabled
         blockWindowStartMinutes = scene.windowStartMinutes
         blockWindowEndMinutes = scene.windowEndMinutes
-        allowanceExhaustedToday = false
+        // Deliberately do not clear allowanceExhaustedToday: switching
+        // scenes must not hand back today's allowance. With a zero
+        // allowance shouldShieldNow shields regardless of the flag,
+        // and the flag expires on its own at midnight.
         logChange("Switched scene to \(scene.name)")
     }
 
@@ -488,6 +636,11 @@ enum SharedStore {
         var allowance: Int?
         var selectionData: Data?
         var textValue: String?
+        /// Scene that was active when this was scheduled. Allowance /
+        /// selection changes are only applied if that scene is still
+        /// active; otherwise they would be mirrored into the wrong
+        /// scene's record. Optional so older stored JSON still decodes.
+        var baseSceneID: String?
     }
 
     static var relaxationDelay: TimeInterval {
@@ -518,12 +671,17 @@ enum SharedStore {
                                    allowance: Int? = nil,
                                    selectionData: Data? = nil,
                                    textValue: String? = nil) -> PendingRelaxation {
+        // One pending change per kind. Re-requesting the same kind
+        // updates what will apply but keeps the original effectiveAt
+        // (and id): the wait already served is not restarted.
+        let existing = pendingRelaxations.first { $0.kind == kind }
         let pending = PendingRelaxation(
-            id: UUID().uuidString, kind: kind, summary: summary,
-            effectiveAt: Date().addingTimeInterval(relaxationDelay),
+            id: existing?.id ?? UUID().uuidString, kind: kind,
+            summary: summary,
+            effectiveAt: existing?.effectiveAt
+                ?? Date().addingTimeInterval(relaxationDelay),
             allowance: allowance, selectionData: selectionData,
-            textValue: textValue)
-        // One pending change per kind; the newest request wins.
+            textValue: textValue, baseSceneID: activeSceneID)
         pendingRelaxations = pendingRelaxations.filter { $0.kind != kind } + [pending]
         logChange("Scheduled (\(relaxationDelayText)): \(summary)")
         return pending
@@ -543,37 +701,65 @@ enum SharedStore {
         let now = Date()
         let due = pendingRelaxations.filter { $0.effectiveAt <= now }
         guard !due.isEmpty else { return false }
+        var changed = false
         for item in due {
+            // Allowance/selection changes were made against a specific
+            // scene. If another scene is active now, applying them
+            // would overwrite (and then mirror into) the wrong scene,
+            // so skip them. Scene-independent kinds still apply.
+            // A nil baseSceneID is a legacy record from before this
+            // field existed and applies as before.
+            let sceneBound = ["allowance", "weekendAllowance", "selection"]
+                .contains(item.kind)
+            if sceneBound, let base = item.baseSceneID, base != activeSceneID {
+                logChange("Skipped scheduled change (scene changed): "
+                          + item.summary)
+                continue
+            }
             switch item.kind {
             case "allowance":
                 if let minutes = item.allowance {
                     allowanceMinutes = minutes
-                    allowanceExhaustedToday = false
+                    // Only today's governing allowance can un-exhaust
+                    // today; raising the weekday value on a weekend
+                    // (or to zero) must not clear the flag.
+                    if minutes > 0, !isWeekendAllowanceInEffect {
+                        allowanceExhaustedToday = false
+                    }
+                    changed = true
                 }
             case "weekendAllowance":
                 if let minutes = item.allowance {
                     weekendAllowanceMinutes = minutes
-                    allowanceExhaustedToday = false
+                    if minutes > 0, isWeekendAllowanceInEffect {
+                        allowanceExhaustedToday = false
+                    }
+                    changed = true
                 }
             case "selection":
                 if let data = item.selectionData,
                    let decoded = try? JSONDecoder().decode(
                        FamilyActivitySelection.self, from: data) {
                     selection = decoded
+                    changed = true
                 }
             case "blockingOff":
                 blockingEnabled = false
                 manualBlock = false
+                changed = true
             case "windowOff":
                 blockWindowEnabled = false
+                changed = true
             case "unlockMethod":
                 if let raw = item.textValue,
                    let method = UnlockMethod(rawValue: raw) {
                     unlockMethod = method
+                    changed = true
                 }
             case "emergencyLimit":
                 if let limit = item.allowance {
                     emergencyDailyLimitCustom = limit
+                    changed = true
                 }
             default:
                 break
@@ -581,8 +767,8 @@ enum SharedStore {
             logChange("Applied scheduled change: \(item.summary)")
         }
         pendingRelaxations = pendingRelaxations.filter { $0.effectiveAt > now }
-        syncActiveSceneFromLegacy()
-        return true
+        if changed { syncActiveSceneFromLegacy() }
+        return changed
     }
 
     // MARK: - Rule change log

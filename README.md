@@ -6,8 +6,12 @@
 - 扩展：`com.leon.noscroll.DeviceActivityMonitor` / `.ShieldConfiguration` / `.ShieldAction` / `.Widget`（共 5 个 target；含桌面小组件，灵动岛暂未做）
 - App Group：`group.com.leon.noscroll`
 - 技术：Swift + SwiftUI，iOS 17+，FamilyControls / ManagedSettings / DeviceActivity / StoreKit 2 / WidgetKit / UserNotifications（本地通知）
+- 设备：**只做 iPhone**（`TARGETED_DEVICE_FAMILY = "1"`，不支持 iPad；5 个 target 与 project.yml 一致）
+- Xcode：**需要 Xcode 16 或更新版本**（工程 `LastUpgradeCheck = 1600` / objectVersion 56；低版本可能打不开工程或不认隐私清单/单尺寸图标格式）
 
 ## 下载与运行
+
+环境要求：Xcode 16+、iOS 17+ 真机（拦截功能模拟器测不了，见下）。
 
 ```bash
 git clone https://github.com/zt444888-hub/noscroll.git
@@ -29,8 +33,25 @@ open NoScroll.xcodeproj
 2. **创建 App Group**（如果后台还没有）：developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → App Groups → 新建 `group.com.leon.noscroll`；然后在 5 个 App ID 的 Capabilities 里都勾上 App Groups 并选中这个组。
 3. **确认 Family Controls**：主 App 和 3 个拦截扩展的 App ID 已启用 Family Controls (Distribution)（申请编号 6TL55VS979）。Xcode 里这 4 个 target 的 Signing & Capabilities 应能看到 Family Controls 和 App Groups 两项；如果没有，点 + Capability 添加。
    - **Widget 的 App ID 后台尚未创建**：`com.leon.noscroll.Widget` 还没在开发者后台建。Xcode 自动签名（Automatically manage signing）通常会自动注册这个 App ID 并配好 App Group；如果自动签名报错，就去 developer.apple.com → Identifiers 手动新建 App ID `com.leon.noscroll.Widget`，勾上 App Groups 并选中 `group.com.leon.noscroll`。Widget 只需要 App Group，**不需要** Family Controls。
-4. **放图标**：把 1024×1024 图标 PNG 拖进 `NoScroll/Assets.xcassets/AppIcon.appiconset`（仓库里只有 Contents.json 占位，没有图片文件）。
+4. **放图标**：AppIcon 已改成单尺寸 1024 配置（`Contents.json` 只有一个 ios-marketing 1024×1024 槽位，`filename` 为 `AppIcon-1024.png`）。把你的 1024×1024 PNG **改名为 `AppIcon-1024.png`**，放进 `NoScroll/Assets.xcassets/AppIcon.appiconset/`（与 Contents.json 同目录）。仓库里没有 PNG 文件，这是上架前待办（见下）；PNG 需不透明（无 alpha 通道）、sRGB、不要带圆角/透明边。
 5. **改隐私政策链接**：`SettingsView.swift` 和 `PaywallView.swift` 里的 `https://example.com/noscroll/privacy` 换成你自己的隐私政策页面地址（上架必填）。
+
+## 隐私清单（PrivacyInfo.xcprivacy）
+
+`Shared/PrivacyInfo.xcprivacy` 一份共享，5 个 target（主 App + 4 个扩展）都已加入各自 Resources，`project.yml` 同步引用。内容与 App 实际行为一致：
+
+- `NSPrivacyTracking = false`，无跟踪域名；`NSPrivacyCollectedDataTypes` 为空（不收集数据，与 App Store 隐私标签「不收集数据 / Data Not Collected」对应）。
+- `NSPrivacyAccessedAPITypes` 声明 UserDefaults（`NSPrivacyAccessedAPICategoryUserDefaults`），reason `1C8F.1`：通过 App Group（`group.com.leon.noscroll`）在主 App 与扩展间共享状态。这是苹果要求的 Required Reason API 声明，不声明会被 App Store Connect 拒收/警告。
+- 以后若新增其他 Required Reason API（如文件时间戳、磁盘空间、系统启动时间）或第三方 SDK，必须同步更新这份清单。
+
+出口合规：主 App 已设 `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO`（只用系统 HTTPS/无自有加密），上传时一般不再弹出口合规问卷；若以后加了非豁免加密要改回并申报。
+
+## 上架前待办（已知未完成项）
+
+- [ ] **图标 PNG**：1024×1024 PNG 改名为 `AppIcon-1024.png` 放进 `NoScroll/Assets.xcassets/AppIcon.appiconset/`（仓库只有单尺寸 Contents.json，没有图片；不放图标 Archive/上架会失败）。
+- [ ] **隐私政策真实链接**：`SettingsView.swift` 和 `PaywallView.swift` 里的 `https://example.com/noscroll/privacy` 换成真实可访问的隐私政策页面，App Store Connect 里也填同一个 URL（上架必填，example.com 会被拒）。
+- [ ] **Widget App ID**：`com.leon.noscroll.Widget` 后台尚未创建。先靠 Xcode 自动签名自动注册并配 App Group；失败则按上文「在 Xcode 里需要手动做的事」第 3 条手动建 App ID 并勾 App Groups（Widget 不需要 Family Controls）。
+- [ ] 选团队、App Group、Family Controls 按上文逐 target 确认；真机跑完下方测试清单；App Store Connect 建 3 个 StoreKit 产品。
 
 ## 真机运行
 
@@ -152,7 +173,7 @@ open NoScroll.xcodeproj
 
 ```
 NoScroll/                  主 App 源码 + Assets
-Shared/                    App 与扩展共享（状态、shield、监控调度）
+Shared/                    App 与扩展共享（状态、shield、监控调度、PrivacyInfo.xcprivacy）
 DeviceActivityMonitor/     额度/时段/放行到期回调扩展
 ShieldConfiguration/       拦截屏 UI 扩展
 ShieldAction/              拦截屏按钮处理扩展

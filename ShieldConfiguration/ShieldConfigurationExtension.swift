@@ -19,7 +19,8 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     private func makeConfiguration() -> ShieldConfiguration {
         let dayIndex = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
         let headline = headlines[dayIndex % headlines.count]
-        let streak = SharedStore.streakCount
+        // Display value: 0 if the streak was abandoned days ago.
+        let streak = SharedStore.effectiveStreakCount
         let remaining = SharedStore.emergencyRemainingToday
 
         var subtitle = streak > 0

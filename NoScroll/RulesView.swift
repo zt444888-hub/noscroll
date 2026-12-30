@@ -1,5 +1,6 @@
 import FamilyControls
 import SwiftUI
+import UIKit
 
 struct RulesView: View {
     @EnvironmentObject private var appState: AppState
@@ -14,7 +15,10 @@ struct RulesView: View {
     @State private var refreshTick = 0
 
     var body: some View {
-        NavigationStack {
+        // Reading refreshTick forces a redraw of sections that read
+        // SharedStore directly when a binding bumps the tick.
+        let _ = refreshTick
+        return NavigationStack {
             List {
                 if !appState.pendingRelaxations.isEmpty {
                     pendingSection
@@ -33,25 +37,24 @@ struct RulesView: View {
             .familyActivityPicker(isPresented: $showPicker, selection: $draftSelection)
             .onChange(of: showPicker) { _, isPresented in
                 if !isPresented {
-                    appState.saveSelection(draftSelection, isPro: store.isPro)
+                    // No change in the picker: don't save, don't log,
+                    // don't restart monitoring (which would reset
+                    // usage counting). An unchanged-but-over-the-free-
+                    // limit list still goes through saveSelection so
+                    // it gets trimmed.
+                    let unchanged = appState.selectionEqualsCurrent(draftSelection)
+                    if !unchanged || (!store.isPro
+                        && !appState.isWithinFreeLimit(draftSelection)) {
+                        appState.saveSelection(draftSelection, isPro: store.isPro)
+                    }
                     refreshTick += 1
                 }
             }
             .onAppear {
-                loadWindowDates()
                 appState.refresh()
+                loadWindowDates()
+                syncAllowanceState()
                 refreshTick += 1
-            }
-            .alert("Scheduled change",
-                   isPresented: Binding(
-                    get: { appState.relaxationNotice != nil },
-                    set: { if !$0 { appState.relaxationNotice = nil } }
-                   )) {
-                Button("Got it", role: .cancel) {
-                    appState.relaxationNotice = nil
-                }
-            } message: {
-                Text(appState.relaxationNotice ?? "")
             }
         }
     }
@@ -92,6 +95,7 @@ struct RulesView: View {
                     } else if !isActive {
                         appState.switchScene(to: scene.id)
                         loadWindowDates()
+                        syncAllowanceState()
                         refreshTick += 1
                     }
                 } label: {
@@ -130,7 +134,7 @@ struct RulesView: View {
         let window = scene.windowEnabled
             ? " · blocked \(timeText(scene.windowStartMinutes))–\(timeText(scene.windowEndMinutes))"
             : ""
-        return "\(max(5, scene.allowanceMinutes)) min/day\(window)"
+        return "\(scene.allowanceMinutes) min/day\(window)"
     }
 
     private func timeText(_ minutes: Int) -> String {
@@ -147,8 +151,24 @@ struct RulesView: View {
                     Label("Short videos, games & custom apps",
                           systemImage: "apps.iphone")
                     Spacer()
-                    Text("\(appState.selection.applicationTokens.count) apps")
+                    Text(selectionCountText)
                         .foregroundStyle(.secondary)
+                }
+            }
+            .disabled(!appState.isAuthorized)
+            if !appState.isAuthorized {
+                Text(appState.authorizationStatus == .denied
+                     ? "Screen Time access is denied, so apps can't be "
+                        + "chosen or blocked. Allow it in iOS Settings "
+                        + "> Screen Time, then come back here."
+                     : "Allow Screen Time access first — NoScroll "
+                        + "needs it to block apps.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                if appState.authorizationStatus == .denied {
+                    Link("Open iOS Settings",
+                         destination: URL(string: UIApplication.openSettingsURLString)!)
+                        .font(.caption.bold())
                 }
             }
             Text("A blocked app won't open at all — including its "
@@ -157,16 +177,33 @@ struct RulesView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if !store.isPro {
-                Text("Free plan: up to 3 apps. Pro removes the limit.")
+                Text("Free plan: up to 3 individual apps. Categories "
+                     + "and websites are Pro features.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
     }
 
+    private var selectionCountText: String {
+        var parts: [String] = []
+        let apps = appState.selection.applicationTokens.count
+        let categories = appState.selection.categoryTokens.count
+        let websites = appState.selection.webDomainTokens.count
+        if apps > 0 { parts.append("\(apps) app\(apps == 1 ? "" : "s")") }
+        if categories > 0 {
+            parts.append("\(categories) categor\(categories == 1 ? "y" : "ies")")
+        }
+        if websites > 0 {
+            parts.append("\(websites) website\(websites == 1 ? "" : "s")")
+        }
+        return parts.isEmpty ? "None selected" : parts.joined(separator: " · ")
+    }
+
     private var allowanceSection: some View {
         Section("Daily allowance") {
             Picker("Allowance", selection: allowanceBinding) {
+                Text("0 minutes (block right away)").tag(0)
                 ForEach([15, 30, 45, 60], id: \.self) { minutes in
                     Text("\(minutes) minutes").tag(minutes)
                 }
@@ -174,11 +211,12 @@ struct RulesView: View {
             }
             if useCustom {
                 Stepper("Custom: \(customAllowance) minutes",
-                        value: $customAllowance, in: 5...480, step: 5)
+                        value: $customAllowance, in: 0...480, step: 5)
                 Button("Apply custom allowance") {
                     appState.setAllowance(customAllowance)
                     refreshTick += 1
                 }
+                .disabled(customAllowance == appState.allowanceMinutes)
             }
             Text("After the allowance, blocked apps stay shielded until "
                  + "tomorrow. Raising the allowance takes effect after "
@@ -193,15 +231,17 @@ struct RulesView: View {
             if store.isPro {
                 Toggle("Different limit on weekends",
                        isOn: weekendEnabledBinding)
-                if SharedStore.useWeekendAllowance {
-                    Stepper("Weekend: \(SharedStore.weekendAllowanceMinutes) minutes",
-                            value: weekendAllowanceBinding,
-                            in: 5...480, step: 5)
-                    Text("Applies Saturday and Sunday. Raising it is "
-                         + "delayed like other relaxations.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                // Always editable, even while off, so a stricter
+                // weekend limit can be set before turning it on
+                // (turning it on with a larger limit is delayed).
+                Stepper("Weekend: \(SharedStore.weekendAllowanceMinutes) minutes",
+                        value: weekendAllowanceBinding,
+                        in: 0...480, step: 5)
+                Text("Applies Saturday and Sunday when on. Raising it, "
+                     + "or turning it on with a larger limit than "
+                     + "weekdays, is delayed like other relaxations.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             } else {
                 proRow(title: "Weekend allowance",
                        subtitle: "Pro lets weekends run on a different limit.")
@@ -217,9 +257,45 @@ struct RulesView: View {
                            displayedComponents: .hourAndMinute)
                 DatePicker("Until", selection: $windowEnd,
                            displayedComponents: .hourAndMinute)
+                if windowStartMinutes == windowEndMinutes {
+                    Text("Start and end can't be the same time — that "
+                         + "would be ambiguous. Pick an end time after "
+                         + "the start (or earlier, for an overnight "
+                         + "window).")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                } else if windowEndMinutes < windowStartMinutes {
+                    Text("Overnight window: blocked from "
+                         + "\(timeText(windowStartMinutes)) until "
+                         + "\(timeText(windowEndMinutes)) the next "
+                         + "morning.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text("Shortening or moving the window while protection "
+                     + "is on takes effect after a delay "
+                     + "(\(SharedStore.relaxationDelayText)).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Button("Apply window") { applyWindow() }
+                    .disabled(windowStartMinutes == windowEndMinutes
+                              || !windowTimesChanged)
             }
         }
+    }
+
+    private var windowStartMinutes: Int { minutes(of: windowStart) }
+    private var windowEndMinutes: Int { minutes(of: windowEnd) }
+
+    private var windowTimesChanged: Bool {
+        windowStartMinutes != SharedStore.blockWindowStartMinutes
+            || windowEndMinutes != SharedStore.blockWindowEndMinutes
+    }
+
+    private func minutes(of date: Date) -> Int {
+        let parts = Calendar.current.dateComponents([.hour, .minute],
+                                                    from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
     }
 
     private var emergencySection: some View {
@@ -296,10 +372,14 @@ struct RulesView: View {
             get: { useCustom ? -1 : appState.allowanceMinutes },
             set: { value in
                 if value == -1 {
+                    guard !useCustom else { return }
                     useCustom = true
                     customAllowance = appState.allowanceMinutes
                 } else {
                     useCustom = false
+                    // Re-picking the current value changes nothing:
+                    // no save, no monitoring restart.
+                    guard value != appState.allowanceMinutes else { return }
                     appState.setAllowance(value)
                     refreshTick += 1
                 }
@@ -311,10 +391,7 @@ struct RulesView: View {
         Binding(
             get: { SharedStore.useWeekendAllowance },
             set: {
-                SharedStore.useWeekendAllowance = $0
-                SharedStore.logChange($0 ? "Weekend allowance on"
-                                         : "Weekend allowance off")
-                ActivityScheduler.restartMonitoring()
+                appState.setWeekendAllowanceEnabled($0)
                 refreshTick += 1
             }
         )
@@ -351,21 +428,21 @@ struct RulesView: View {
     private var coolingSecondsBinding: Binding<Int> {
         Binding(
             get: { SharedStore.coolingSeconds },
-            set: { SharedStore.coolingSeconds = $0; refreshTick += 1 }
+            set: { appState.setCoolingSeconds($0); refreshTick += 1 }
         )
     }
 
     private var breathingCountBinding: Binding<Int> {
         Binding(
             get: { SharedStore.breathingCount },
-            set: { SharedStore.breathingCount = $0; refreshTick += 1 }
+            set: { appState.setBreathingCount($0); refreshTick += 1 }
         )
     }
 
     private var pushupCountBinding: Binding<Int> {
         Binding(
             get: { SharedStore.pushupCount },
-            set: { SharedStore.pushupCount = $0; refreshTick += 1 }
+            set: { appState.setPushupCount($0); refreshTick += 1 }
         )
     }
 
@@ -379,13 +456,21 @@ struct RulesView: View {
                              second: 0, of: Date()) ?? Date()
     }
 
+    /// Keep the allowance picker in sync with the live allowance —
+    /// on appear and after a scene switch. A value that isn't one of
+    /// the preset tags (including after switching to a scene with a
+    /// custom allowance) shows as Custom with the right number.
+    private func syncAllowanceState() {
+        let current = appState.allowanceMinutes
+        useCustom = ![0, 15, 30, 45, 60].contains(current)
+        customAllowance = current
+    }
+
     private func applyWindow() {
-        let cal = Calendar.current
-        let s = cal.dateComponents([.hour, .minute], from: windowStart)
-        let e = cal.dateComponents([.hour, .minute], from: windowEnd)
-        appState.applyWindowTimes(
-            startMinutes: (s.hour ?? 9) * 60 + (s.minute ?? 0),
-            endMinutes: (e.hour ?? 18) * 60 + (e.minute ?? 0))
+        guard windowStartMinutes != windowEndMinutes,
+              windowTimesChanged else { return }
+        appState.applyWindowTimes(startMinutes: windowStartMinutes,
+                                  endMinutes: windowEndMinutes)
         refreshTick += 1
     }
 }

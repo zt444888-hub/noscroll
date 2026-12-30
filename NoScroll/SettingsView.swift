@@ -1,3 +1,4 @@
+import FamilyControls
 import SwiftUI
 import UIKit
 
@@ -9,6 +10,7 @@ struct SettingsView: View {
     @State private var notifyWeeklyReport = SharedStore.notifyWeeklyReport
     @State private var notifyTrialReminder = SharedStore.notifyTrialReminder
     @State private var notificationsDenied = false
+    @State private var restoreAlertMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -23,7 +25,21 @@ struct SettingsView: View {
                         }
                     }
                     Button("Restore purchases") {
-                        Task { await store.restorePurchases() }
+                        Task {
+                            await store.restorePurchases()
+                            if store.isPro {
+                                restoreAlertMessage =
+                                    "NoScroll Pro is active on this device."
+                            } else {
+                                restoreAlertMessage = store.errorMessage
+                                    ?? "No previous NoScroll Pro purchase "
+                                        + "was found for this Apple ID."
+                            }
+                            // Shown in the local alert below; clear the
+                            // shared error so it doesn't reappear
+                            // elsewhere.
+                            store.errorMessage = nil
+                        }
                     }
                 }
 
@@ -35,8 +51,20 @@ struct SettingsView: View {
                     LabeledContent("Screen Time access",
                                    value: appState.isAuthorized ? "Granted" : "Not granted")
                     if !appState.isAuthorized {
-                        Button("Request access") {
-                            Task { await appState.requestAuthorization() }
+                        if appState.authorizationStatus == .denied {
+                            Text("Screen Time access was denied, so "
+                                 + "blocking can't work. iOS won't ask "
+                                 + "again — allow it in iOS Settings > "
+                                 + "Screen Time > NoScroll, then come "
+                                 + "back here.")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                            Link("Open iOS Settings",
+                                 destination: URL(string: UIApplication.openSettingsURLString)!)
+                        } else {
+                            Button("Request access") {
+                                Task { await appState.requestAuthorization() }
+                            }
                         }
                     }
                 }
@@ -86,9 +114,8 @@ struct SettingsView: View {
                          destination: URL(string: "https://example.com/noscroll/privacy")!)
                     Link("Terms of Use",
                          destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
-                    Link("Contact support",
-                         destination: URL(string: "mailto:zt444888@gmail.com")!)
-                    LabeledContent("Version", value: "1.0")
+                    Link("Contact support", destination: supportMailURL)
+                    LabeledContent("Version", value: versionText)
                 }
 
                 Section("Privacy") {
@@ -118,8 +145,9 @@ struct SettingsView: View {
 
                 if !SharedStore.changeLog.isEmpty {
                     Section("Recent rule changes") {
-                        ForEach(Array(SharedStore.changeLog.suffix(10).reversed()),
-                                id: \.self) { entry in
+                        ForEach(Array(SharedStore.changeLog.suffix(10)
+                                        .reversed().enumerated()),
+                                id: \.offset) { _, entry in
                             Text(entry)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -130,21 +158,48 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Settings")
-            .task {
-                notificationsDenied =
-                    await NotificationManager.authorizationStatus() == .denied
-            }
-            .alert("Scheduled change",
-                   isPresented: Binding(
-                    get: { appState.relaxationNotice != nil },
-                    set: { if !$0 { appState.relaxationNotice = nil } }
-                   )) {
-                Button("Got it", role: .cancel) {
-                    appState.relaxationNotice = nil
+            .onAppear {
+                // Re-read preferences and permission state every time
+                // Settings appears — they may have changed in iOS
+                // Settings or elsewhere since the view was created.
+                appState.refresh()
+                notifyAllowance80 = SharedStore.notifyAllowance80
+                notifyStreakRisk = SharedStore.notifyStreakRisk
+                notifyWeeklyReport = SharedStore.notifyWeeklyReport
+                notifyTrialReminder = SharedStore.notifyTrialReminder
+                Task {
+                    notificationsDenied =
+                        await NotificationManager.authorizationStatus() == .denied
                 }
+            }
+            .alert("Restore purchases",
+                   isPresented: Binding(
+                    get: { restoreAlertMessage != nil },
+                    set: { if !$0 { restoreAlertMessage = nil } }
+                   )) {
+                Button("OK", role: .cancel) { restoreAlertMessage = nil }
             } message: {
-                Text(appState.relaxationNotice ?? "")
+                Text(restoreAlertMessage ?? "")
             }
         }
+    }
+
+    /// Version from the bundle (marketing version + build), never a
+    /// hard-coded string that goes stale.
+    private var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "—"
+        let build = info?["CFBundleVersion"] as? String
+        if let build, build != version {
+            return "\(version) (\(build))"
+        }
+        return version
+    }
+
+    private var supportMailURL: URL {
+        let subject = "NoScroll support (v\(versionText))"
+            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+            ?? "NoScroll%20support"
+        return URL(string: "mailto:zt444888@gmail.com?subject=\(subject)")!
     }
 }
