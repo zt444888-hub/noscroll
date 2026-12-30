@@ -6,8 +6,12 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedID = StoreManager.yearlyID
 
+    // Outcome-focused copy: sell the result, not the underlying API.
     private let features = [
-        "Block unlimited apps",
+        "Work, Study and Night scenes — a rule for every part of your day",
+        "Block unlimited apps, not just 3",
+        "Weekend allowance: looser Saturdays, stricter Mondays",
+        "Full history — see every day you've stayed in control",
         "Up to 5 emergency passes a day (you set the limit)",
         "Your choice of unlock task: wait, breathe, push-ups or strict"
     ]
@@ -72,6 +76,13 @@ struct PaywallView: View {
                     .controlSize(.large)
                     .tint(Theme.accent)
                     .disabled(store.products.isEmpty || store.isLoading)
+
+                    Label("Private by design: everything stays on your "
+                          + "iPhone. No account, no tracking, no data "
+                          + "collected.",
+                          systemImage: "lock.shield.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
 
                     Text("Yearly plan: 7-day free trial, then $29.99/year. Monthly plan: $5.99/month. Lifetime: $79.99 once. Subscriptions renew automatically until cancelled in iOS Settings > Apple ID > Subscriptions, at least 24 hours before the period ends. Prices may vary by region; the price shown on the plan is the price you pay.")
                         .font(.caption)

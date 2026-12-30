@@ -10,6 +10,7 @@
 		000000000000000000000019 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* AppState.swift */; };
 		00000000000000000000001A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000002 /* ContentView.swift */; };
 		00000000000000000000001B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* HomeView.swift */; };
+		00000000000000000000009C /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000009D /* HistoryView.swift */; };
 		00000000000000000000001C /* NoScrollApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* NoScrollApp.swift */; };
 		00000000000000000000001D /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* OnboardingView.swift */; };
 		00000000000000000000001E /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* PaywallView.swift */; };
@@ -99,6 +100,7 @@
 		00000000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		000000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		000000000000000000000003 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		00000000000000000000009D /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		000000000000000000000010 /* NoScroll.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NoScroll.entitlements; sourceTree = "<group>"; };
 		000000000000000000000004 /* NoScrollApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoScrollApp.swift; sourceTree = "<group>"; };
 		000000000000000000000005 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
@@ -212,6 +214,7 @@
 				00000000000000000000000F /* Assets.xcassets */,
 				000000000000000000000002 /* ContentView.swift */,
 				000000000000000000000003 /* HomeView.swift */,
+				00000000000000000000009D /* HistoryView.swift */,
 				000000000000000000000010 /* NoScroll.entitlements */,
 				000000000000000000000004 /* NoScrollApp.swift */,
 				000000000000000000000005 /* OnboardingView.swift */,
@@ -426,6 +429,7 @@
 				000000000000000000000019 /* AppState.swift in Sources */,
 				00000000000000000000001A /* ContentView.swift in Sources */,
 				00000000000000000000001B /* HomeView.swift in Sources */,
+				00000000000000000000009C /* HistoryView.swift in Sources */,
 				00000000000000000000001C /* NoScrollApp.swift in Sources */,
 				00000000000000000000001D /* OnboardingView.swift in Sources */,
 				00000000000000000000001E /* PaywallView.swift in Sources */,

@@ -22,11 +22,40 @@ extension DeviceActivityEvent.Name {
 enum ActivityScheduler {
     private static let center = DeviceActivityCenter()
 
+    private static var lastSignature: String {
+        get { SharedStore.defaults.string(forKey: "monitorSignature") ?? "" }
+        set { SharedStore.defaults.set(newValue, forKey: "monitorSignature") }
+    }
+
+    private static var currentSignature: String {
+        [
+            String(SharedStore.blockingEnabled),
+            String(SharedStore.effectiveAllowanceMinutes),
+            String(SharedStore.blockWindowEnabled),
+            String(SharedStore.blockWindowStartMinutes),
+            String(SharedStore.blockWindowEndMinutes),
+            String(SharedStore.activeSceneID)
+        ].joined(separator: "|")
+    }
+
+    /// Restart only when rule parameters changed (e.g. weekday/weekend
+    /// allowance rollover). Restarting resets DeviceActivity usage
+    /// counting, so avoid it on every app open.
+    static func restartMonitoringIfNeeded() {
+        guard currentSignature != lastSignature else {
+            ShieldController.refresh()
+            return
+        }
+        restartMonitoring()
+    }
+
     /// (Re)start all monitoring based on current settings.
     static func restartMonitoring() {
+        lastSignature = currentSignature
         stopAllMonitoring()
         guard SharedStore.blockingEnabled, SharedStore.hasSelection else {
             ShieldController.removeShield()
+            if !SharedStore.blockingEnabled { ShieldController.clearAntiBypass() }
             return
         }
         startDailyAllowance()
@@ -45,7 +74,7 @@ enum ActivityScheduler {
             repeats: true
         )
         let selection = SharedStore.selection
-        let allowance = max(1, SharedStore.allowanceMinutes)
+        let allowance = max(1, SharedStore.effectiveAllowanceMinutes)
         let event = DeviceActivityEvent(
             applications: selection.applicationTokens,
             categories: selection.categoryTokens,

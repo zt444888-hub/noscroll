@@ -1,5 +1,6 @@
 import Foundation
 import StoreKit
+import UserNotifications
 
 /// StoreKit 2 manager for NoScroll Pro.
 /// Product IDs must match App Store Connect:
@@ -64,6 +65,12 @@ final class StoreManager: ObservableObject {
             case .success(let verification):
                 if case .verified(let transaction) = verification {
                     await transaction.finish()
+                    if transaction.productID == Self.yearlyID {
+                        // Ask now (not at launch) so we can remind the
+                        // user before the trial converts.
+                        _ = try? await UNUserNotificationCenter.current()
+                            .requestAuthorization(options: [.alert, .sound])
+                    }
                     await refreshEntitlements()
                 }
             case .userCancelled, .pending:
@@ -89,14 +96,54 @@ final class StoreManager: ObservableObject {
 
     func refreshEntitlements() async {
         var entitled = false
+        var yearlyTransaction: Transaction?
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result,
                Self.allIDs.contains(transaction.productID),
                transaction.revocationDate == nil {
                 entitled = true
+                if transaction.productID == Self.yearlyID {
+                    yearlyTransaction = transaction
+                }
             }
         }
         isPro = entitled
         SharedStore.isPro = entitled
+        await updateTrialReminder(for: yearlyTransaction)
+    }
+
+    /// Transparent trial reminder: if the yearly plan is in its 7-day
+    /// free trial (expiry within ~8 days of purchase), schedule a local
+    /// notification on day 6, before any charge. No reminder otherwise.
+    private func updateTrialReminder(for transaction: Transaction?) async {
+        let center = UNUserNotificationCenter.current()
+        let identifier = "noscroll.trialReminder"
+        guard let transaction,
+              let expiration = transaction.expirationDate,
+              expiration.timeIntervalSince(transaction.purchaseDate) < 8 * 24 * 3600
+        else {
+            center.removePendingNotificationRequests(withIdentifiers: [identifier])
+            return
+        }
+        let fireDate = transaction.purchaseDate.addingTimeInterval(6 * 24 * 3600)
+        guard fireDate > Date() else { return }
+        let settings = await center.notificationSettings()
+        guard settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional else { return }
+
+        let content = UNMutableNotificationContent()
+        content.title = "Your NoScroll trial ends tomorrow"
+        content.body = "After the trial, Pro renews at $29.99/year. "
+            + "Keep it, or cancel anytime in iOS Settings > Apple ID > "
+            + "Subscriptions — no charge if you cancel before it ends."
+        content.sound = .default
+        let components = Calendar.current.dateComponents(
+            [.year, .month, .day, .hour, .minute], from: fireDate)
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: components, repeats: false)
+        let request = UNNotificationRequest(
+            identifier: identifier, content: content, trigger: trigger)
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        try? await center.add(request)
     }
 }

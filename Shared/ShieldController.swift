@@ -16,12 +16,14 @@ enum ShieldController {
             ? nil : .specific(selection.categoryTokens, except: [])
         store.shield.webDomains = selection.webDomainTokens.isEmpty
             ? nil : selection.webDomainTokens
+        syncAntiBypass()
     }
 
     static func removeShield() {
         store.shield.applications = nil
         store.shield.applicationCategories = nil
         store.shield.webDomains = nil
+        syncAntiBypass()
     }
 
     /// Reconcile the shield with the current rules.
@@ -31,5 +33,20 @@ enum ShieldController {
         } else {
             removeShield()
         }
+    }
+
+    /// Anti-bypass: in strict mode with protection on, apps cannot be
+    /// deleted (denyAppRemoval), so NoScroll itself cannot be removed
+    /// in a moment of weakness. Note this is an iOS-wide restriction
+    /// while it is active; it lifts when strict mode or protection
+    /// is turned off (which itself is delayed — see PendingRelaxation).
+    static func syncAntiBypass() {
+        let strict = SharedStore.blockingEnabled
+            && SharedStore.unlockMethod == .strict
+        store.application.denyAppRemoval = strict ? true : nil
+    }
+
+    static func clearAntiBypass() {
+        store.application.denyAppRemoval = nil
     }
 }

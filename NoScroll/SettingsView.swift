@@ -45,15 +45,56 @@ struct SettingsView: View {
                     LabeledContent("Version", value: "1.0")
                 }
 
-                Section {
-                    Text("NoScroll runs entirely on your device. No account, no tracking, no data leaves your iPhone.")
+                Section("Privacy") {
+                    Label("Data Not Collected", systemImage: "lock.shield.fill")
+                        .foregroundStyle(.green)
+                    Text("NoScroll runs entirely on your iPhone. No "
+                         + "account, no tracking, no analytics, no ads — "
+                         + "your rules, history and answers never leave "
+                         + "this device.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+
+                Section("How blocking works") {
+                    Text("A blocked app won't open at all — including "
+                         + "its built-in messages/DMs. Separate chat apps "
+                         + "you don't block keep working as normal.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text("Loosening a rule (more time, fewer apps, "
+                         + "protection off) takes effect after a delay "
+                         + "(\(SharedStore.relaxationDelayText)); "
+                         + "tightening is instant.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if !SharedStore.changeLog.isEmpty {
+                    Section("Recent rule changes") {
+                        ForEach(Array(SharedStore.changeLog.suffix(10).reversed()),
+                                id: \.self) { entry in
+                            Text(entry)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background.ignoresSafeArea())
             .navigationTitle("Settings")
+            .alert("Scheduled change",
+                   isPresented: Binding(
+                    get: { appState.relaxationNotice != nil },
+                    set: { if !$0 { appState.relaxationNotice = nil } }
+                   )) {
+                Button("Got it", role: .cancel) {
+                    appState.relaxationNotice = nil
+                }
+            } message: {
+                Text(appState.relaxationNotice ?? "")
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct HomeView: View {
     @EnvironmentObject private var appState: AppState
@@ -12,7 +13,7 @@ struct HomeView: View {
         if SharedStore.manualBlock { return "Blocked right now" }
         if SharedStore.allowanceExhaustedToday { return "Allowance used up — blocked until tomorrow" }
         if SharedStore.isInBlockWindowNow { return "Inside your block window" }
-        return "Allowance: \(SharedStore.allowanceMinutes) min today"
+        return "\(SharedStore.activeScene.name) scene · allowance \(SharedStore.effectiveAllowanceMinutes) min today"
     }
 
     var body: some View {
@@ -47,6 +48,26 @@ struct HomeView: View {
                                  icon: "flame.fill")
                     }
 
+                    if !appState.pendingRelaxations.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("Scheduled change pending",
+                                  systemImage: "clock.fill")
+                                .font(.subheadline.bold())
+                            ForEach(appState.pendingRelaxations) { item in
+                                Text("\(item.summary) — takes effect "
+                                     + "\(item.effectiveAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()))")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Text("Manage or cancel in Rules.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .cardStyle()
+                    }
+
+                    historyCard
+
                     if appState.blockingEnabled {
                         VStack(spacing: 12) {
                             Button(appState.manualBlock ? "Stop blocking now" : "Block right now") {
@@ -77,16 +98,27 @@ struct HomeView: View {
 
                     if !appState.isAuthorized {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Screen Time access is off")
+                            Text(appState.authorizationRevoked
+                                 ? "Screen Time access was turned off"
+                                 : "Screen Time access is off")
                                 .font(.headline)
-                            Text("NoScroll needs Apple's Screen Time permission to block apps.")
+                            Text(appState.authorizationRevoked
+                                 ? "Blocking has stopped because Screen Time "
+                                   + "access was revoked. Re-allow it to "
+                                   + "resume protection — your rules and "
+                                   + "history are saved."
+                                 : "NoScroll needs Apple's Screen Time "
+                                   + "permission to block apps.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
-                            Button("Allow access") {
+                            Button("Re-allow access") {
                                 Task { await appState.requestAuthorization() }
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(Theme.accent)
+                            Link("Open iOS Settings",
+                                 destination: URL(string: UIApplication.openSettingsURLString)!)
+                                .font(.subheadline)
                         }
                         .cardStyle()
                     }
@@ -99,6 +131,17 @@ struct HomeView: View {
                 appState.refresh()
                 refreshTick += 1
             }
+            .alert("Scheduled change",
+                   isPresented: Binding(
+                    get: { appState.relaxationNotice != nil },
+                    set: { if !$0 { appState.relaxationNotice = nil } }
+                   )) {
+                Button("Got it", role: .cancel) {
+                    appState.relaxationNotice = nil
+                }
+            } message: {
+                Text(appState.relaxationNotice ?? "")
+            }
             .sheet(isPresented: $showCooling) {
                 UnlockTaskView {
                     appState.grantEmergencyPass()
@@ -107,6 +150,44 @@ struct HomeView: View {
                 .presentationDetents([.medium])
             }
         }
+    }
+
+    /// Last 7 days at a glance + best streak; full history for Pro.
+    private var historyCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Last 7 days")
+                    .font(.headline)
+                Spacer()
+                Label("Best streak \(SharedStore.bestStreak) days",
+                      systemImage: "trophy.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 8) {
+                ForEach(Array(SharedStore.recentHistory(days: 7).reversed())) { day in
+                    VStack(spacing: 4) {
+                        Image(systemName: day.wasProtected
+                              ? "shield.fill" : "shield.slash")
+                            .foregroundStyle(day.wasProtected
+                                             ? Theme.accent : .gray)
+                        Text(day.date.formatted(.dateTime.weekday(.narrow)))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text("\(day.blocks)")
+                            .font(.caption2.bold())
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            NavigationLink {
+                HistoryView()
+            } label: {
+                Text("See history")
+                    .font(.subheadline)
+            }
+        }
+        .cardStyle()
     }
 
     private var emergencyButtonTitle: String {

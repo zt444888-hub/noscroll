@@ -35,6 +35,17 @@ enum SharedStore {
         static let streakCount = "streakCount"
         static let streakLastDate = "streakLastDate"
         static let isPro = "isPro"
+        static let scenes = "scenes"
+        static let activeSceneID = "activeSceneID"
+        static let useWeekendAllowance = "useWeekendAllowance"
+        static let weekendAllowanceMinutes = "weekendAllowanceMinutes"
+        static let bestStreak = "bestStreak"
+        static let protectedDays = "protectedDays"
+        static let changeLog = "changeLog"
+        static let pendingRelaxations = "pendingRelaxations"
+        static let quizDailyMinutes = "quizDailyMinutes"
+        static let quizTarget = "quizTarget"
+        static let quizGoal = "quizGoal"
     }
 
     // MARK: - Selection
@@ -88,6 +99,34 @@ enum SharedStore {
             return v == 0 ? 30 : v
         }
         set { defaults.set(newValue, forKey: Key.allowanceMinutes) }
+    }
+
+    /// Pro: different allowance on weekends. Falls back to the weekday
+    /// allowance when off or on the free plan.
+    static var useWeekendAllowance: Bool {
+        get { defaults.bool(forKey: Key.useWeekendAllowance) }
+        set { defaults.set(newValue, forKey: Key.useWeekendAllowance) }
+    }
+
+    static var weekendAllowanceMinutes: Int {
+        get {
+            let v = defaults.integer(forKey: Key.weekendAllowanceMinutes)
+            return v == 0 ? 60 : v
+        }
+        set { defaults.set(newValue, forKey: Key.weekendAllowanceMinutes) }
+    }
+
+    static var isWeekendToday: Bool {
+        let weekday = Calendar.current.component(.weekday, from: Date())
+        return weekday == 1 || weekday == 7
+    }
+
+    /// The allowance that applies today (weekend-aware for Pro).
+    static var effectiveAllowanceMinutes: Int {
+        if isPro, useWeekendAllowance, isWeekendToday {
+            return weekendAllowanceMinutes
+        }
+        return allowanceMinutes
     }
 
     static var blockWindowEnabled: Bool {
@@ -265,15 +304,74 @@ enum SharedStore {
         set { defaults.set(newValue, forKey: Key.streakCount) }
     }
 
+    /// Best streak ever reached; never resets when a streak breaks.
+    static var bestStreak: Int {
+        get { max(defaults.integer(forKey: Key.bestStreak), streakCount) }
+        set { defaults.set(newValue, forKey: Key.bestStreak) }
+    }
+
+    /// Day keys on which protection was on (for history).
+    static var protectedDays: [String] {
+        get { defaults.stringArray(forKey: Key.protectedDays) ?? [] }
+        set { defaults.set(Array(newValue.suffix(400)), forKey: Key.protectedDays) }
+    }
+
     /// Call when protection is on; counts consecutive days with protection.
     static func recordProtectionDay() {
         let today = dayKey(for: Date())
+        if !protectedDays.contains(today) {
+            protectedDays = protectedDays + [today]
+        }
         let last = defaults.string(forKey: Key.streakLastDate)
         guard last != today else { return }
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())
             .map { dayKey(for: $0) }
         streakCount = (last == yesterday) ? streakCount + 1 : 1
+        if streakCount > bestStreak { bestStreak = streakCount }
         defaults.set(today, forKey: Key.streakLastDate)
+    }
+
+    /// One row of history: a calendar day, blocks that day, protected or not.
+    struct DayHistory: Identifiable {
+        var id: String { dayKey }
+        let dayKey: String
+        let date: Date
+        let blocks: Int
+        let wasProtected: Bool
+    }
+
+    static func date(forDayKey key: String) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar.current.date(
+            from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
+    /// Most recent `days` calendar days, newest first (includes today).
+    static func recentHistory(days: Int) -> [DayHistory] {
+        let cal = Calendar.current
+        let protected = Set(protectedDays)
+        return (0..<max(1, days)).compactMap { offset in
+            guard let date = cal.date(byAdding: .day, value: -offset, to: Date())
+            else { return nil }
+            let key = dayKey(for: date)
+            return DayHistory(dayKey: key, date: date,
+                              blocks: blockedByDay[key] ?? 0,
+                              wasProtected: protected.contains(key))
+        }
+    }
+
+    /// Every day we have any record for, newest first (Pro full history).
+    static func fullHistory() -> [DayHistory] {
+        let protected = Set(protectedDays)
+        let keys = Set(blockedByDay.keys).union(protected)
+        return keys.compactMap { key in
+            guard let date = date(forDayKey: key) else { return nil }
+            return DayHistory(dayKey: key, date: date,
+                              blocks: blockedByDay[key] ?? 0,
+                              wasProtected: protected.contains(key))
+        }
+        .sorted { $0.date > $1.date }
     }
 
     /// Daily reset of counters that are scoped to a calendar day.
@@ -281,6 +379,238 @@ enum SharedStore {
     static func performDailyResetIfNeeded() {
         if let until = emergencyUntil, until <= Date() { emergencyUntil = nil }
         coolingStartedAt = nil
+    }
+
+    // MARK: - Rule scenes (Pro: multiple; free: one)
+
+    /// A named rule set. The active scene is mirrored into the plain keys
+    /// above (selection / allowance / window) so extensions and the
+    /// scheduler keep reading a single source of truth.
+    struct RuleScene: Codable, Identifiable, Equatable {
+        var id: String
+        var name: String
+        var selectionData: Data?
+        var allowanceMinutes: Int
+        var windowEnabled: Bool
+        var windowStartMinutes: Int
+        var windowEndMinutes: Int
+    }
+
+    static var defaultScenes: [RuleScene] {
+        [
+            RuleScene(id: "work", name: "Work", selectionData: nil,
+                      allowanceMinutes: 30, windowEnabled: true,
+                      windowStartMinutes: 9 * 60, windowEndMinutes: 18 * 60),
+            RuleScene(id: "study", name: "Study", selectionData: nil,
+                      allowanceMinutes: 15, windowEnabled: false,
+                      windowStartMinutes: 19 * 60, windowEndMinutes: 22 * 60),
+            RuleScene(id: "night", name: "Night", selectionData: nil,
+                      allowanceMinutes: 0, windowEnabled: true,
+                      windowStartMinutes: 22 * 60, windowEndMinutes: 7 * 60)
+        ]
+    }
+
+    static var scenes: [RuleScene] {
+        get {
+            guard let data = defaults.data(forKey: Key.scenes),
+                  let decoded = try? JSONDecoder().decode([RuleScene].self, from: data),
+                  !decoded.isEmpty
+            else { return defaultScenes }
+            return decoded
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: Key.scenes)
+            }
+        }
+    }
+
+    static var activeSceneID: String {
+        get { defaults.string(forKey: Key.activeSceneID) ?? "work" }
+        set { defaults.set(newValue, forKey: Key.activeSceneID) }
+    }
+
+    static var activeScene: RuleScene {
+        scenes.first { $0.id == activeSceneID } ?? scenes[0]
+    }
+
+    /// Write the live keys back into the active scene record.
+    static func syncActiveSceneFromLegacy() {
+        var all = scenes
+        guard let idx = all.firstIndex(where: { $0.id == activeSceneID })
+        else { return }
+        all[idx].selectionData = try? JSONEncoder().encode(selection)
+        all[idx].allowanceMinutes = allowanceMinutes
+        all[idx].windowEnabled = blockWindowEnabled
+        all[idx].windowStartMinutes = blockWindowStartMinutes
+        all[idx].windowEndMinutes = blockWindowEndMinutes
+        scenes = all
+    }
+
+    /// Switch the active scene, loading its rule into the live keys.
+    /// A scene with no selection yet keeps the current selection so the
+    /// user is never left unprotected by accident.
+    static func switchScene(to id: String) {
+        syncActiveSceneFromLegacy()
+        guard let scene = scenes.first(where: { $0.id == id }) else { return }
+        activeSceneID = id
+        if let data = scene.selectionData,
+           let decoded = try? JSONDecoder().decode(
+               FamilyActivitySelection.self, from: data),
+           !decoded.applicationTokens.isEmpty || !decoded.categoryTokens.isEmpty {
+            selection = decoded
+        }
+        allowanceMinutes = max(5, scene.allowanceMinutes)
+        blockWindowEnabled = scene.windowEnabled
+        blockWindowStartMinutes = scene.windowStartMinutes
+        blockWindowEndMinutes = scene.windowEndMinutes
+        allowanceExhaustedToday = false
+        logChange("Switched scene to \(scene.name)")
+    }
+
+    // MARK: - Anti-bypass: delayed relaxation
+
+    /// Relaxing a rule (bigger allowance, fewer blocked apps, turning
+    /// protection or the block window off) does not apply immediately.
+    /// It is queued and takes effect after a delay — longer in strict
+    /// mode — so a moment of weakness cannot undo the rule. Tightening
+    /// a rule always applies instantly. Pending changes can be cancelled.
+    struct PendingRelaxation: Codable, Identifiable, Equatable {
+        var id: String
+        var kind: String          // allowance | weekendAllowance | selection | blockingOff | windowOff
+        var summary: String
+        var effectiveAt: Date
+        var allowance: Int?
+        var selectionData: Data?
+        var textValue: String?
+    }
+
+    static var relaxationDelay: TimeInterval {
+        unlockMethod == .strict ? 12 * 3600 : 3600
+    }
+
+    static var relaxationDelayText: String {
+        unlockMethod == .strict ? "12 hours (strict mode)" : "1 hour"
+    }
+
+    static var pendingRelaxations: [PendingRelaxation] {
+        get {
+            guard let data = defaults.data(forKey: Key.pendingRelaxations),
+                  let decoded = try? JSONDecoder().decode(
+                      [PendingRelaxation].self, from: data)
+            else { return [] }
+            return decoded
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: Key.pendingRelaxations)
+            }
+        }
+    }
+
+    @discardableResult
+    static func scheduleRelaxation(kind: String, summary: String,
+                                   allowance: Int? = nil,
+                                   selectionData: Data? = nil,
+                                   textValue: String? = nil) -> PendingRelaxation {
+        let pending = PendingRelaxation(
+            id: UUID().uuidString, kind: kind, summary: summary,
+            effectiveAt: Date().addingTimeInterval(relaxationDelay),
+            allowance: allowance, selectionData: selectionData,
+            textValue: textValue)
+        // One pending change per kind; the newest request wins.
+        pendingRelaxations = pendingRelaxations.filter { $0.kind != kind } + [pending]
+        logChange("Scheduled (\(relaxationDelayText)): \(summary)")
+        return pending
+    }
+
+    static func cancelRelaxation(id: String) {
+        if let item = pendingRelaxations.first(where: { $0.id == id }) {
+            logChange("Cancelled scheduled change: \(item.summary)")
+        }
+        pendingRelaxations = pendingRelaxations.filter { $0.id != id }
+    }
+
+    /// Apply any pending relaxations whose delay has passed.
+    /// Returns true if anything changed (caller should restart monitoring).
+    @discardableResult
+    static func applyDueRelaxations() -> Bool {
+        let now = Date()
+        let due = pendingRelaxations.filter { $0.effectiveAt <= now }
+        guard !due.isEmpty else { return false }
+        for item in due {
+            switch item.kind {
+            case "allowance":
+                if let minutes = item.allowance {
+                    allowanceMinutes = minutes
+                    allowanceExhaustedToday = false
+                }
+            case "weekendAllowance":
+                if let minutes = item.allowance {
+                    weekendAllowanceMinutes = minutes
+                    allowanceExhaustedToday = false
+                }
+            case "selection":
+                if let data = item.selectionData,
+                   let decoded = try? JSONDecoder().decode(
+                       FamilyActivitySelection.self, from: data) {
+                    selection = decoded
+                }
+            case "blockingOff":
+                blockingEnabled = false
+                manualBlock = false
+            case "windowOff":
+                blockWindowEnabled = false
+            case "unlockMethod":
+                if let raw = item.textValue,
+                   let method = UnlockMethod(rawValue: raw) {
+                    unlockMethod = method
+                }
+            case "emergencyLimit":
+                if let limit = item.allowance {
+                    emergencyDailyLimitCustom = limit
+                }
+            default:
+                break
+            }
+            logChange("Applied scheduled change: \(item.summary)")
+        }
+        pendingRelaxations = pendingRelaxations.filter { $0.effectiveAt > now }
+        syncActiveSceneFromLegacy()
+        return true
+    }
+
+    // MARK: - Rule change log
+
+    static var changeLog: [String] {
+        get { defaults.stringArray(forKey: Key.changeLog) ?? [] }
+        set { defaults.set(Array(newValue.suffix(50)), forKey: Key.changeLog) }
+    }
+
+    static func logChange(_ message: String) {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d, HH:mm"
+        changeLog = changeLog + ["\(formatter.string(from: Date())) — \(message)"]
+    }
+
+    // MARK: - Onboarding quiz answers
+
+    static var quizDailyMinutes: Int {
+        get {
+            let v = defaults.integer(forKey: Key.quizDailyMinutes)
+            return v == 0 ? 180 : v
+        }
+        set { defaults.set(newValue, forKey: Key.quizDailyMinutes) }
+    }
+
+    static var quizTarget: String {
+        get { defaults.string(forKey: Key.quizTarget) ?? "Short videos" }
+        set { defaults.set(newValue, forKey: Key.quizTarget) }
+    }
+
+    static var quizGoal: String {
+        get { defaults.string(forKey: Key.quizGoal) ?? "Focus better" }
+        set { defaults.set(newValue, forKey: Key.quizGoal) }
     }
 }
 

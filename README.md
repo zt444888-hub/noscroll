@@ -63,7 +63,43 @@ open NoScroll.xcodeproj
   - 拦截屏本身做不了复杂 UI：次按钮文案会显示当前解锁方式，点击后关闭被拦 App 并记录请求，用户打开 NoScroll 后在首页点 "Start unlock task" 完成任务，放行 5 分钟。
   - DeviceActivity 监控窗口最短 15 分钟，所以放行实现为 15 分钟窗口内可用 5 分钟（按实际使用时长计），用满 5 分钟或窗口结束自动恢复拦截。
 - **额度剩余**：苹果不提供已用时长的实时读取，首页显示的是额度与状态（是否已用完），不是精确剩余分钟。
-- **首页数据**：今日拦截次数与连续坚持天数（小闭环版不含统计徽章页、冲刺模式、工作日/周末额度、小组件，验证后再加）。
+- **首页数据**：今日拦截次数、连续坚持天数、最近 7 天历史（每日拦截次数+是否开启保护）、最佳坚持纪录（断了也不清零）。免费看 7 天，Pro 看完整历史。
+- **多场景规则（Pro）**：Work / Study / Night 三套场景，各有自己的拦截名单、每日额度、拦截时段；免费版只有 Work 一套。切换场景即切换整套规则（新场景没选过 App 时保留当前名单，避免裸奔）。
+- **工作日/周末额度（Pro）**：周末可设不同额度，周六日自动生效（App 打开时或次日监控重启时切换）。
+- **引导流程**：3 个问题（每天刷多久/最想戒什么/目标）→ 个性化投影（一年省多少小时）→ 说明页 → 授权选 App 设额度 → 自动武装第一条规则 → 体验拦截说明 → 可跳过付费墙。年订阅试用第 6 天有本地通知提醒（购买时才请求通知权限，文案写明价格与取消路径）。
+- **被拦 App 整体不可开**：包括其内置私信/DM。引导、Rules、Settings 都有明确文案，提醒用户把独立聊天 App 留在名单外。
+
+## 防绕过设计（重要）
+
+- **放宽延迟生效**：调大额度（工作日/周末）、减少拦截名单、关闭保护、关闭拦截时段、退出严格模式、调高放行次数，都不立即生效，而是排队等待——普通模式 1 小时，严格模式 12 小时。收紧规则（调小额度、加 App、开保护）立即生效。等待中的变更在 Home/Rules 显示，可随时取消；到期后在打开 App 或次日监控回调时自动应用。同一类变更以最新一次为准。
+- **严格模式防删**：严格模式+保护开启时启用 `denyAppRemoval`，App 不能被删除（这是 iOS 全局限制，期间所有 App 都删不了）。关掉严格模式或保护后解除；注意关闭保护本身也要等延迟。
+- **授权被撤销**：用户在系统设置里关掉 Screen Time 授权后，首页会明确提示"授权已被关闭、拦截已停止"，提供重新授权按钮和系统设置入口，规则与历史保留。
+- **变更记录**：所有规则变更（场景切换、额度、名单、放行、排队/应用/取消）记录在 Settings → Recent rule changes（保留最近 50 条）。
+
+## 商店文案草稿（上架时用）
+
+- **名称**：NoScroll - Block Short Videos
+- **副标题**：Block reels, games & apps. Keep chat.
+- **关键词方向**（长尾，别跟头部拼 screen time）：block reels, block short videos, doomscrolling, app blocker, focus timer, block games, digital detox, screen time limit, stop scrolling
+- **描述开头**：
+  > Your feed is stealing your day. NoScroll blocks short-video apps, games and any app you choose — while your chat, payments and work apps stay open.
+  >
+  > • Set a daily allowance (15/30/45/60 min or custom), then the shield comes down
+  > • Earn an emergency pass your way: wait, breathe, or push-ups — or go strict, no passes
+  > • Rules you can't undo on impulse: loosening takes effect after a delay
+  > • Work / Study / Night scenes and weekend allowance (Pro)
+  > • See your streak, best streak and history
+  >
+  > Private by design: NoScroll runs entirely on your iPhone. No account, no tracking, no analytics, no ads. Data Not Collected — your rules and history never leave your device.
+  >
+  > Note: a blocked app won't open at all, including its built-in messages. Keep your separate chat apps unblocked.
+- **截图文案建议**（每张一句大字）：
+  1. Block the scroll. Keep everything else.
+  2. Your allowance. Your rules.
+  3. Earn your pass: wait, breathe, push-ups.
+  4. Can't undo it on impulse.
+  5. Private by design. Data Not Collected.
+  6. Work, Study, Night — a scene for every hour. (Pro)
 
 ## 真机测试清单
 
@@ -78,7 +114,15 @@ open NoScroll.xcodeproj
 - [ ] 次日重置：额度用完后第二天自动恢复可用，紧急放行次数重置
 - [ ] 付费墙：3 个产品价格正确显示，可跳过（Not now），试用文案透明
 - [ ] 购买/恢复：沙盒账号购买年订阅后 Pro 解锁（无限 App、放行次数可调 1-5），恢复购买正常
-- [ ] 自定义：额度（15/30/45/60/自定义）、拦截时段、解锁方式及参数（秒数/呼吸次数/俯卧撑数量）改完立即生效
+- [ ] 自定义：额度（15/30/45/60/自定义）、拦截时段、解锁方式及参数（秒数/呼吸次数/俯卧撑数量）
+- [ ] 防绕过-延迟：调大额度/删名单/关保护/关时段 → 出现排队提示，规则不变；Rules 可取消；收紧（调小额度/加 App）立即生效
+- [ ] 防绕过-严格防删：严格模式+保护开启时，长按 App 无删除选项；切回其他解锁方式后恢复
+- [ ] 授权撤销：系统设置关掉 Screen Time 授权 → 回 App 首页出现撤销提示，可重新授权
+- [ ] 场景：免费版点 Study/Night 弹付费墙；Pro 切换场景后名单/额度/时段跟着变
+- [ ] 周末额度（Pro）：开启并设值，周六日首页额度显示周末值
+- [ ] 历史：首页 7 天条正常，History 页免费 7 天/Pro 全部，最佳纪录保留
+- [ ] 引导：3 问→投影数字合理→武装规则→体验说明→付费墙可跳过（Not now / Start free）
+- [ ] 试用提醒：沙盒买年订阅并允许通知，检查第 6 天提醒已排期（沙盒试用时长被压缩，以真机沙盒行为为准）
 
 ## TestFlight 与上架
 

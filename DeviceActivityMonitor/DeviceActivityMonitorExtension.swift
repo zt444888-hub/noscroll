@@ -11,6 +11,8 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         case .dailyAllowance:
             // New day: date-scoped flags expire on their own; clear stale ones.
             SharedStore.performDailyResetIfNeeded()
+            // Delayed rule relaxations whose wait has passed take effect.
+            SharedStore.applyDueRelaxations()
             if SharedStore.blockingEnabled {
                 SharedStore.recordProtectionDay()
             }
