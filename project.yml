@@ -36,6 +36,8 @@ targets:
         embed: true
       - target: ShieldAction
         embed: true
+      - target: Widget
+        embed: true
   DeviceActivityMonitor:
     type: app-extension
     platform: iOS
@@ -73,5 +75,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.leon.noscroll.ShieldAction
         CODE_SIGN_ENTITLEMENTS: ShieldAction/ShieldAction.entitlements
         INFOPLIST_FILE: ShieldAction/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+  Widget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - path: Shared/WidgetData.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.leon.noscroll.Widget
+        CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements
+        INFOPLIST_FILE: Widget/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES

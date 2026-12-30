@@ -20,6 +20,11 @@ struct ContentView: View {
                 OnboardingView {
                     SharedStore.onboardingDone = true
                     onboardingDone = true
+                    // Ask for notification permission now that the
+                    // first rule is armed (not at cold launch).
+                    NotificationManager.requestPermissionIfNeeded()
+                    NotificationManager.rescheduleAll()
+                    WidgetRefresher.reload()
                 }
             }
         }

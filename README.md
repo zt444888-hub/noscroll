@@ -3,9 +3,9 @@
 只杀短视频和游戏，保留聊天和工作，还能自定义要拦的 App。海外 App Store，英文界面，纯本地运行，无服务器、无第三方 SDK、无数据收集。
 
 - 主 App：`com.leon.noscroll`
-- 扩展：`com.leon.noscroll.DeviceActivityMonitor` / `.ShieldConfiguration` / `.ShieldAction`（共 4 个 target；小闭环版不含小组件）
+- 扩展：`com.leon.noscroll.DeviceActivityMonitor` / `.ShieldConfiguration` / `.ShieldAction` / `.Widget`（共 5 个 target；含桌面小组件，灵动岛暂未做）
 - App Group：`group.com.leon.noscroll`
-- 技术：Swift + SwiftUI，iOS 17+，FamilyControls / ManagedSettings / DeviceActivity / StoreKit 2
+- 技术：Swift + SwiftUI，iOS 17+，FamilyControls / ManagedSettings / DeviceActivity / StoreKit 2 / WidgetKit / UserNotifications（本地通知）
 
 ## 下载与运行
 
@@ -25,9 +25,10 @@ open NoScroll.xcodeproj
 
 ## 在 Xcode 里需要手动做的事
 
-1. **选团队**：选中工程 → 逐个 target（NoScroll、DeviceActivityMonitor、ShieldConfiguration、ShieldAction）→ Signing & Capabilities → Team 选 **Shenzhen Yuanbei Technology Co., Ltd.**，保持 Automatically manage signing 勾选。
-2. **创建 App Group**（如果后台还没有）：developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → App Groups → 新建 `group.com.leon.noscroll`；然后在 4 个 App ID 的 Capabilities 里都勾上 App Groups 并选中这个组。
-3. **确认 Family Controls**：主 App 和 3 个拦截扩展的 App ID 已启用 Family Controls (Distribution)（申请编号 6TL55VS979）。Xcode 里每个 target 的 Signing & Capabilities 应能看到 Family Controls 和 App Groups 两项；如果没有，点 + Capability 添加。
+1. **选团队**：选中工程 → 逐个 target（NoScroll、DeviceActivityMonitor、ShieldConfiguration、ShieldAction、Widget）→ Signing & Capabilities → Team 选 **Shenzhen Yuanbei Technology Co., Ltd.**，保持 Automatically manage signing 勾选。
+2. **创建 App Group**（如果后台还没有）：developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → App Groups → 新建 `group.com.leon.noscroll`；然后在 5 个 App ID 的 Capabilities 里都勾上 App Groups 并选中这个组。
+3. **确认 Family Controls**：主 App 和 3 个拦截扩展的 App ID 已启用 Family Controls (Distribution)（申请编号 6TL55VS979）。Xcode 里这 4 个 target 的 Signing & Capabilities 应能看到 Family Controls 和 App Groups 两项；如果没有，点 + Capability 添加。
+   - **Widget 的 App ID 后台尚未创建**：`com.leon.noscroll.Widget` 还没在开发者后台建。Xcode 自动签名（Automatically manage signing）通常会自动注册这个 App ID 并配好 App Group；如果自动签名报错，就去 developer.apple.com → Identifiers 手动新建 App ID `com.leon.noscroll.Widget`，勾上 App Groups 并选中 `group.com.leon.noscroll`。Widget 只需要 App Group，**不需要** Family Controls。
 4. **放图标**：把 1024×1024 图标 PNG 拖进 `NoScroll/Assets.xcassets/AppIcon.appiconset`（仓库里只有 Contents.json 占位，没有图片文件）。
 5. **改隐私政策链接**：`SettingsView.swift` 和 `PaywallView.swift` 里的 `https://example.com/noscroll/privacy` 换成你自己的隐私政策页面地址（上架必填）。
 
@@ -67,6 +68,13 @@ open NoScroll.xcodeproj
 - **多场景规则（Pro）**：Work / Study / Night 三套场景，各有自己的拦截名单、每日额度、拦截时段；免费版只有 Work 一套。切换场景即切换整套规则（新场景没选过 App 时保留当前名单，避免裸奔）。
 - **工作日/周末额度（Pro）**：周末可设不同额度，周六日自动生效（App 打开时或次日监控重启时切换）。
 - **引导流程**：3 个问题（每天刷多久/最想戒什么/目标）→ 个性化投影（一年省多少小时）→ 说明页 → 授权选 App 设额度 → 自动武装第一条规则 → 体验拦截说明 → 可跳过付费墙。年订阅试用第 6 天有本地通知提醒（购买时才请求通知权限，文案写明价格与取消路径）。
+- **桌面小组件**（small/medium）：坚持天数、今日拦截次数、额度环+状态（Within allowance / Allowance used up / Blocking now / Protection off）。数据读 App Group 共享状态，App 和扩展在状态变化时刷新时间线。苹果不提供实时已用量，所以小组件显示的是额度与状态，不伪造精确剩余分钟；额度环是状态指示，不是实测用量。
+- **本地通知**（无服务器，Settings 可逐项开关）：
+  - 额度 80% 警告：DeviceActivity 80% 阈值事件触发，每天最多 1 条。
+  - streak 危险提醒：每天 20:00，当天保护还没开启过才发（滚动排 7 天，保护开启后自动取消当天那条）。
+  - 周日周报：周日 18:00，本周拦截次数/保护天数/坚持天数（滚动排 4 个周日）。
+  - 试用第 6 天提醒：年订阅试用结束前 1 天，写明价格与取消路径（Settings 可关）。
+  - 绝不发"已解锁"类通知。通知权限在引导完成或首次开启保护时才请求，不在冷启动弹。
 - **被拦 App 整体不可开**：包括其内置私信/DM。引导、Rules、Settings 都有明确文案，提醒用户把独立聊天 App 留在名单外。
 
 ## 防绕过设计（重要）
@@ -123,6 +131,13 @@ open NoScroll.xcodeproj
 - [ ] 历史：首页 7 天条正常，History 页免费 7 天/Pro 全部，最佳纪录保留
 - [ ] 引导：3 问→投影数字合理→武装规则→体验说明→付费墙可跳过（Not now / Start free）
 - [ ] 试用提醒：沙盒买年订阅并允许通知，检查第 6 天提醒已排期（沙盒试用时长被压缩，以真机沙盒行为为准）
+- [ ] 小组件：长按桌面添加 NoScroll 小组件（small/medium），坚持天数/今日拦截/额度状态与 App 内一致；拦截一次后数字更新；次日数字重置
+- [ ] Widget 签名：Widget target 选好团队能正常签名运行；如自动签名失败，按上文手动补建 App ID
+- [ ] 通知权限：引导完成或首次开保护时弹出请求；拒绝后 Settings 有提示和系统设置入口
+- [ ] 通知-80%：额度刷到约 80% 收到警告，每天只发 1 条；Settings 关掉后不再发
+- [ ] 通知-streak：当天没开保护，20:00 收到提醒；开过保护则不发
+- [ ] 通知-周报：周日 18:00 收到周报提醒（可改系统时间验证排期）
+- [ ] 通知开关：Settings 四个开关逐个关/开，行为符合预期；全程没有"已解锁"类通知
 
 ## TestFlight 与上架
 
@@ -141,6 +156,7 @@ Shared/                    App 与扩展共享（状态、shield、监控调度�
 DeviceActivityMonitor/     额度/时段/放行到期回调扩展
 ShieldConfiguration/       拦截屏 UI 扩展
 ShieldAction/              拦截屏按钮处理扩展
-NoScroll.xcodeproj/        Xcode 工程（4 个 target）
+Widget/                    桌面小组件扩展（只读 App Group）
+NoScroll.xcodeproj/        Xcode 工程（5 个 target）
 project.yml                XcodeGen 备选配置
 ```

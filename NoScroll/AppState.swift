@@ -48,6 +48,8 @@ final class AppState: ObservableObject {
         } else {
             ShieldController.clearAntiBypass()
         }
+        NotificationManager.rescheduleAll()
+        WidgetRefresher.reload()
     }
 
     func requestAuthorization() async {
@@ -115,6 +117,12 @@ final class AppState: ObservableObject {
         SharedStore.logChange(enabled ? "Protection on" : "Protection off")
         if enabled {
             SharedStore.recordProtectionDay()
+            // First protection enable is a sensible moment to ask
+            // for notification permission (streak/allowance alerts).
+            if SharedStore.onboardingDone {
+                NotificationManager.requestPermissionIfNeeded()
+            }
+            NotificationManager.rescheduleAll()
             ActivityScheduler.restartMonitoring()
         } else {
             ActivityScheduler.stopAllMonitoring()

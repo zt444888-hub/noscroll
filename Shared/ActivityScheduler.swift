@@ -10,6 +10,7 @@ extension DeviceActivityName {
 
 extension DeviceActivityEvent.Name {
     static let allowanceReached = DeviceActivityEvent.Name("noscroll.allowanceReached")
+    static let allowanceWarning = DeviceActivityEvent.Name("noscroll.allowanceWarning")
     static let emergencyUsed = DeviceActivityEvent.Name("noscroll.emergencyUsed")
 }
 
@@ -81,10 +82,18 @@ enum ActivityScheduler {
             webDomains: selection.webDomainTokens,
             threshold: DateComponents(minute: allowance)
         )
+        // 80% warning threshold for the gentle heads-up notification.
+        let warningMinutes = max(1, Int(Double(allowance) * 0.8))
+        let warning = DeviceActivityEvent(
+            applications: selection.applicationTokens,
+            categories: selection.categoryTokens,
+            webDomains: selection.webDomainTokens,
+            threshold: DateComponents(minute: warningMinutes)
+        )
         try? center.startMonitoring(
             .dailyAllowance,
             during: schedule,
-            events: [.allowanceReached: event]
+            events: [.allowanceReached: event, .allowanceWarning: warning]
         )
     }
 

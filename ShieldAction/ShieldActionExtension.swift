@@ -16,6 +16,7 @@ class ShieldActionExtension: ShieldActionDelegate {
         case .primaryButtonPressed:
             SharedStore.recordBlock()
             SharedStore.coolingStartedAt = nil
+            WidgetRefresher.reload()
             completionHandler(.close)
 
         case .secondaryButtonPressed:

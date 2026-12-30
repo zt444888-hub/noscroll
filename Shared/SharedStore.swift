@@ -46,6 +46,11 @@ enum SharedStore {
         static let quizDailyMinutes = "quizDailyMinutes"
         static let quizTarget = "quizTarget"
         static let quizGoal = "quizGoal"
+        static let notifyAllowance80 = "notifyAllowance80"
+        static let notifyStreakRisk = "notifyStreakRisk"
+        static let notifyWeeklyReport = "notifyWeeklyReport"
+        static let notifyTrialReminder = "notifyTrialReminder"
+        static let lastAllowanceWarningDate = "lastAllowanceWarningDate"
     }
 
     // MARK: - Selection
@@ -591,6 +596,38 @@ enum SharedStore {
         let formatter = DateFormatter()
         formatter.dateFormat = "MMM d, HH:mm"
         changeLog = changeLog + ["\(formatter.string(from: Date())) — \(message)"]
+    }
+
+    // MARK: - Notification preferences (local only, default on)
+
+    private static func notifyPref(_ key: String) -> Bool {
+        defaults.object(forKey: key) == nil ? true : defaults.bool(forKey: key)
+    }
+
+    static var notifyAllowance80: Bool {
+        get { notifyPref(Key.notifyAllowance80) }
+        set { defaults.set(newValue, forKey: Key.notifyAllowance80) }
+    }
+
+    static var notifyStreakRisk: Bool {
+        get { notifyPref(Key.notifyStreakRisk) }
+        set { defaults.set(newValue, forKey: Key.notifyStreakRisk) }
+    }
+
+    static var notifyWeeklyReport: Bool {
+        get { notifyPref(Key.notifyWeeklyReport) }
+        set { defaults.set(newValue, forKey: Key.notifyWeeklyReport) }
+    }
+
+    static var notifyTrialReminder: Bool {
+        get { notifyPref(Key.notifyTrialReminder) }
+        set { defaults.set(newValue, forKey: Key.notifyTrialReminder) }
+    }
+
+    /// Day key of the last 80%-allowance warning (dedupe, once a day).
+    static var lastAllowanceWarningDate: String? {
+        get { defaults.string(forKey: Key.lastAllowanceWarningDate) }
+        set { defaults.set(newValue, forKey: Key.lastAllowanceWarningDate) }
     }
 
     // MARK: - Onboarding quiz answers

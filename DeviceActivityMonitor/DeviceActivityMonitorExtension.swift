@@ -15,13 +15,16 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
             SharedStore.applyDueRelaxations()
             if SharedStore.blockingEnabled {
                 SharedStore.recordProtectionDay()
+                NotificationPoster.cancelStreakRiskForToday()
             }
             ShieldController.refresh()
+            WidgetRefresher.reload()
         case .blockWindow:
             if SharedStore.blockingEnabled {
                 ShieldController.applyShield()
                 SharedStore.recordBlock()
             }
+            WidgetRefresher.reload()
         default:
             break
         }
@@ -40,6 +43,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         default:
             break
         }
+        WidgetRefresher.reload()
     }
 
     override func eventDidReachThreshold(
@@ -48,12 +52,17 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     ) {
         super.eventDidReachThreshold(event, activity: activity)
         switch event {
+        case .allowanceWarning:
+            if SharedStore.blockingEnabled {
+                NotificationPoster.postAllowanceWarningIfNeeded()
+            }
         case .allowanceReached:
-            guard SharedStore.blockingEnabled else { return }
-            SharedStore.allowanceExhaustedToday = true
-            if !SharedStore.emergencyActive {
-                ShieldController.applyShield()
-                SharedStore.recordBlock()
+            if SharedStore.blockingEnabled {
+                SharedStore.allowanceExhaustedToday = true
+                if !SharedStore.emergencyActive {
+                    ShieldController.applyShield()
+                    SharedStore.recordBlock()
+                }
             }
         case .emergencyUsed:
             // 5 minutes of emergency use are up.
@@ -62,5 +71,6 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         default:
             break
         }
+        WidgetRefresher.reload()
     }
 }

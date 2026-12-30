@@ -68,8 +68,7 @@ final class StoreManager: ObservableObject {
                     if transaction.productID == Self.yearlyID {
                         // Ask now (not at launch) so we can remind the
                         // user before the trial converts.
-                        _ = try? await UNUserNotificationCenter.current()
-                            .requestAuthorization(options: [.alert, .sound])
+                        NotificationManager.requestPermissionIfNeeded()
                     }
                     await refreshEntitlements()
                 }
@@ -118,7 +117,8 @@ final class StoreManager: ObservableObject {
     private func updateTrialReminder(for transaction: Transaction?) async {
         let center = UNUserNotificationCenter.current()
         let identifier = "noscroll.trialReminder"
-        guard let transaction,
+        guard SharedStore.notifyTrialReminder,
+              let transaction,
               let expiration = transaction.expirationDate,
               expiration.timeIntervalSince(transaction.purchaseDate) < 8 * 24 * 3600
         else {
